@@ -1,0 +1,258 @@
+/* =========================================================================
+   INVENTARIO COMERCIAL - EXECUTIVE SOFT DESIGN SYSTEM (excel-slicer-filters)
+   ========================================================================= */
+
+.filter-scroll {
+    min-height: 52px;
+    max-height: 86px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap !important;
+    align-items: flex-start;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #c8d8f0 transparent;
+}
+
+.filter-scroll .btn-filter {
+    flex-shrink: 0;
+    width: auto !important;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.filter-scroll::-webkit-scrollbar {
+    height: 4px;
+}
+
+.filter-scroll::-webkit-scrollbar-thumb {
+    background: #c8d8f0;
+    border-radius: 4px;
+}
+
+.filter-box {
+    min-height: 88px;
+    background: #ffffff;
+}
+
+.filter-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #475569;
+    letter-spacing: 0.04em;
+}
+
+/* KPI Resumen Ejecutivo (TablaDinámica2) */
+.inv-kpi-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    height: 100%;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.inv-kpi-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.08);
+}
+
+.inv-kpi-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.inv-kpi-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.2;
+}
+
+.inv-kpi-accent {
+    color: #1d4ed8;
+}
+
+/* Contenedor de tabla matriz */
+.table-container-horizontal {
+    overflow-x: auto;
+    position: relative;
+    max-height: 700px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+
+.inv-table {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+    font-size: 12px;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+.inv-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #f1f5f9 !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    padding: 9px 8px !important;
+    border-bottom: 2px solid #334155 !important;
+    border-top: 1px solid #e2e8f0 !important;
+    white-space: nowrap;
+}
+
+.inv-table thead tr:nth-child(2) th {
+    top: 36px;
+    z-index: 9;
+}
+
+.inv-table .sticky-col-1,
+.inv-table .sticky-col-2,
+.inv-table .sticky-col-3,
+.inv-table .sticky-col-4 {
+    position: sticky !important;
+    background-color: #ffffff;
+    z-index: 5;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: left !important;
+}
+
+.inv-table thead .sticky-col-1,
+.inv-table thead .sticky-col-2,
+.inv-table thead .sticky-col-3,
+.inv-table thead .sticky-col-4 {
+    z-index: 15 !important;
+    background-color: #f1f5f9 !important;
+    text-align: center !important;
+}
+
+.inv-table tfoot .sticky-col-1,
+.inv-table tfoot .sticky-col-2,
+.inv-table tfoot .sticky-col-3,
+.inv-table tfoot .sticky-col-4 {
+    z-index: 15 !important;
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+}
+
+.border-end-dark {
+    border-right: 2px solid #cbd5e1 !important;
+}
+
+/* Anchos Sticky por Reporte */
+/* 1. Producto Terminado - General */
+#tbl-pt-general .sticky-col-1 { left: 0 !important; width: 200px !important; min-width: 200px !important; max-width: 200px !important; }
+#tbl-pt-general .sticky-col-2 { left: 200px !important; width: 320px !important; min-width: 320px !important; max-width: 320px !important; }
+
+#tbl-pt-empresatipo .sticky-col-1 { left: 0 !important; width: 105px !important; min-width: 105px !important; max-width: 105px !important; }
+#tbl-pt-empresatipo .sticky-col-2 { left: 105px !important; width: 145px !important; min-width: 145px !important; max-width: 145px !important; }
+#tbl-pt-empresatipo .sticky-col-3 { left: 250px !important; width: 120px !important; min-width: 120px !important; max-width: 120px !important; }
+
+/* 2. Producto Terminado - Terceros */
+#tbl-pt-tercero .sticky-col-1 { left: 0 !important; width: 280px !important; min-width: 280px !important; max-width: 280px !important; }
+#tbl-pt-tercero .sticky-col-2 { left: 280px !important; width: 340px !important; min-width: 340px !important; max-width: 340px !important; }
+
+/* 3. Cáscara */
+#tbl-cascara .sticky-col-1 { left: 0 !important; width: 280px !important; min-width: 280px !important; max-width: 280px !important; }
+#tbl-cascara .sticky-col-2 { left: 280px !important; width: 320px !important; min-width: 320px !important; max-width: 320px !important; }
+
+/* 4. General (4 columnas sticky: Tipo, Int/Ext, SubFamilia, Almacen) */
+#tbl-inv-general .sticky-col-1 { left: 0 !important; width: 95px !important; min-width: 95px !important; max-width: 95px !important; }
+#tbl-inv-general .sticky-col-2 { left: 95px !important; width: 95px !important; min-width: 95px !important; max-width: 95px !important; }
+#tbl-inv-general .sticky-col-3 { left: 190px !important; width: 165px !important; min-width: 165px !important; max-width: 165px !important; }
+#tbl-inv-general .sticky-col-4 { left: 355px !important; width: 260px !important; min-width: 260px !important; max-width: 260px !important; }
+
+/* 5. AC-PS */
+#tbl-acps .sticky-col-1 { left: 0 !important; width: 120px !important; min-width: 120px !important; max-width: 120px !important; }
+#tbl-acps .sticky-col-2 { left: 120px !important; width: 270px !important; min-width: 270px !important; max-width: 270px !important; }
+
+/* Niveles jerárquicos */
+.inv-level-1 { cursor: pointer; }
+.inv-level-1 td {
+    background-color: #eef2f7 !important;
+    border-top: 1px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+.inv-level-1:hover td { background-color: #e2e8f0 !important; }
+
+.inv-level-2 { cursor: pointer; }
+.inv-level-2 td {
+    background-color: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+}
+.inv-level-2:hover td { background-color: #f1f5f9 !important; }
+
+.inv-level-3 { cursor: pointer; }
+.inv-level-3 td {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    color: #334155 !important;
+    font-weight: 500 !important;
+}
+.inv-level-3:hover td { background-color: #f8fafc !important; }
+
+.inv-leaf td {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    font-size: 11.5px !important;
+    color: #475569 !important;
+}
+.inv-leaf:hover td { background-color: #f8fafc !important; }
+
+.exp-icon {
+    font-size: 17px !important;
+    vertical-align: middle;
+    color: #0284c7 !important;
+    margin-right: 3px;
+    user-select: none;
+}
+
+.bg-subtotal-col {
+    background-color: #f1f5f9 !important;
+    font-weight: 700 !important;
+}
+
+.dbl-click-export {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease;
+}
+
+.dbl-click-export:hover {
+    background-color: #e0f2fe !important;
+    color: #0369a1 !important;
+    outline: 1px dashed #38bdf8;
+}
+
+.val-negativo {
+    color: #dc2626 !important;
+    font-weight: 600;
+}
+
+.inv-table tfoot td {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 11.5px !important;
+    border: none !important;
+}
+
+.inv-table tfoot .dbl-click-export:hover {
+    background-color: #334155 !important;
+    color: #38bdf8 !important;
+}

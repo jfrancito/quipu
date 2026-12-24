@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="../public/assets/css/reporte.css">
+    <link rel="stylesheet" href="../public/assets/css/reporte/ventacosto/margenacumulado.css">
+    <style>
+        .table-matrix th { font-size: 0.78rem; text-transform: uppercase; text-align: center; vertical-align: middle; white-space: nowrap; padding: 7px 6px; }
+        .table-matrix td { font-size: 0.81rem; white-space: nowrap; padding: 6px 8px; }
+        .table-matrix td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .table-matrix td.total-col { font-weight: 700; background-color: #f8fafc; }
+        .table-matrix tr.subtotal-row { font-weight: 700; background-color: #f1f5f9; }
+        .table-matrix tr.total-row { font-weight: 800; background-color: #e2e8f0; border-top: 2px solid #cbd5e1; }
+        .cell-interactive { cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="table-responsive table-container-horizontal">
+        <table class="table table-bordered align-middle table-matrix" id="tbl-pp-neto-arroz">
+            <thead class="table-dark">
+                <tr class="header-months-row">
+                    <tr>
+                        <th class="text-start" style="min-width: 150px;">TIPO MERCADO</th>
+                        <th class="text-start" style="min-width: 160px;">CATEGORÍA</th>
+                        <th style="min-width: 75px;">Ene</th>
+                        <th style="min-width: 75px;">Feb</th>
+                        <th style="min-width: 75px;">Mar</th>
+                        <th style="min-width: 75px;">Abr</th>
+                        <th style="min-width: 75px;">May</th>
+                        <th style="min-width: 75px;">Jun</th>
+                        <th style="min-width: 75px;">Jul</th>
+                        <th style="min-width: 75px;">Ago</th>
+                        <th style="min-width: 75px;">Sep</th>
+                        <th style="min-width: 75px;">Oct</th>
+                        <th style="min-width: 75px;">Nov</th>
+                        <th style="min-width: 75px;">Dic</th>
+                        <th class="bg-primary text-white" style="min-width: 95px;">TOTAL</th>
+                    </tr>
+                </tr>
+            </thead>
+            <tbody>
+<tr><td rowspan="3" class="fw-bold bg-light align-middle text-start">MODERNO</td><td class="text-start">ARROZ NACIONAL</td><td class="num cell-interactive">S/ 158.28</td><td class="num cell-interactive">S/ 153.39</td><td class="num cell-interactive">S/ 154.97</td><td class="num cell-interactive">S/ 151.07</td><td class="num cell-interactive">S/ 154.00</td><td class="num cell-interactive">S/ 153.51</td><td class="num cell-interactive">S/ 151.74</td><td class="num cell-interactive">S/ 155.13</td><td class="num cell-interactive">S/ 155.03</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num total-col cell-interactive">S/ 154.00</td></tr>
+<tr><td class="text-start">EMBOLSADO</td><td class="num cell-interactive">S/ 173.71</td><td class="num cell-interactive">S/ 175.18</td><td class="num cell-interactive">S/ 172.90</td><td class="num cell-interactive">S/ 168.32</td><td class="num cell-interactive">S/ 171.53</td><td class="num cell-interactive">S/ 168.66</td><td class="num cell-interactive">S/ 176.57</td><td class="num cell-interactive">S/ 177.08</td><td class="num cell-interactive">S/ 175.66</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num total-col cell-interactive">S/ 173.04</td></tr>
+<tr class="subtotal-row"><td class="text-start text-primary">Subtotal MODERNO</td><td class="num text-primary cell-interactive">S/ 165.08</td><td class="num text-primary cell-interactive">S/ 162.43</td><td class="num text-primary cell-interactive">S/ 161.09</td><td class="num text-primary cell-interactive">S/ 157.99</td><td class="num text-primary cell-interactive">S/ 161.64</td><td class="num text-primary cell-interactive">S/ 159.57</td><td class="num text-primary cell-interactive">S/ 162.59</td><td class="num text-primary cell-interactive">S/ 163.38</td><td class="num text-primary cell-interactive">S/ 163.69</td><td class="num text-primary cell-interactive">-</td><td class="num text-primary cell-interactive">-</td><td class="num text-primary cell-interactive">-</td><td class="num total-col text-primary cell-interactive">S/ 161.73</td></tr>
+<tr><td rowspan="3" class="fw-bold bg-light align-middle text-start">TRADICIONAL</td><td class="text-start">ARROZ NACIONAL</td><td class="num cell-interactive">S/ 138.17</td><td class="num cell-interactive">S/ 137.70</td><td class="num cell-interactive">S/ 135.93</td><td class="num cell-interactive">S/ 131.91</td><td class="num cell-interactive">S/ 134.75</td><td class="num cell-interactive">S/ 127.78</td><td class="num cell-interactive">S/ 134.11</td><td class="num cell-interactive">S/ 134.38</td><td class="num cell-interactive">S/ 132.07</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num total-col cell-interactive">S/ 134.15</td></tr>
+<tr><td class="text-start">EMBOLSADO</td><td class="num cell-interactive">S/ 197.66</td><td class="num cell-interactive">S/ 185.70</td><td class="num cell-interactive">S/ 178.43</td><td class="num cell-interactive">S/ 184.19</td><td class="num cell-interactive">S/ 179.72</td><td class="num cell-interactive">S/ 174.19</td><td class="num cell-interactive">S/ 169.13</td><td class="num cell-interactive">S/ 177.31</td><td class="num cell-interactive">S/ 179.49</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num total-col cell-interactive">S/ 180.22</td></tr>
+<tr class="subtotal-row"><td class="text-start text-primary">Subtotal TRADICIONAL</td><td class="num text-primary cell-interactive">S/ 139.28</td><td class="num text-primary cell-interactive">S/ 138.98</td><td class="num text-primary cell-interactive">S/ 136.88</td><td class="num text-primary cell-interactive">S/ 134.36</td><td class="num text-primary cell-interactive">S/ 135.42</td><td class="num text-primary cell-interactive">S/ 129.22</td><td class="num text-primary cell-interactive">S/ 135.07</td><td class="num text-primary cell-interactive">S/ 135.12</td><td class="num text-primary cell-interactive">S/ 132.52</td><td class="num text-primary cell-interactive">-</td><td class="num text-primary cell-interactive">-</td><td class="num text-primary cell-interactive">-</td><td class="num total-col text-primary cell-interactive">S/ 135.15</td></tr>
+<tr class="total-row"><td colspan="2" class="text-start">TOTAL GENERAL</td><td class="num cell-interactive">S/ 150.19</td><td class="num cell-interactive">S/ 148.49</td><td class="num cell-interactive">S/ 146.12</td><td class="num cell-interactive">S/ 143.90</td><td class="num cell-interactive">S/ 145.45</td><td class="num cell-interactive">S/ 140.23</td><td class="num cell-interactive">S/ 145.45</td><td class="num cell-interactive">S/ 145.24</td><td class="num cell-interactive">S/ 143.08</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num cell-interactive">-</td><td class="num total-col bg-primary text-white">S/ 145.38</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
