@@ -1,8 +1,13 @@
 <div class="sidebar-area" id="sidebar-area">
 	<div class="logo position-relative">
-		<a href="{{ url('/') }}" class="d-block text-decoration-none position-relative">
-			<img src="{{ asset('assets/images/quipu/logo.png?v=' . ($version ?? '1.0')) }}" alt="QUIPU" style="width:28px; height:28px; object-fit:contain;">
-			<span class="logo-text fw-bold text-dark">QUIPU</span>
+		<a href="{{ url('/') }}" class="d-flex align-items-center text-decoration-none position-relative">
+			<span class="quipu-sidebar-logo-wrap">
+				<img src="{{ asset('assets/images/quipu/logo.png?v=' . ($version ?? '1.0')) }}" alt="QUIPU">
+			</span>
+			<span class="quipu-sidebar-brand-text">
+				<span class="logo-text quipu-brand-name">QUIPU</span>
+				<span class="quipu-brand-tag">Inteligencia Gerencial</span>
+			</span>
 		</a>
 		<button
 			class="sidebar-burger-menu bg-transparent p-0 border-0 opacity-0 z-n1 position-absolute top-50 end-0 translate-middle-y"
@@ -11,7 +16,21 @@
 		</button>
 	</div>
 
+	<div class="quipu-sidebar-search">
+		<div class="quipu-sidebar-search-box">
+			<span class="material-symbols-outlined quipu-sidebar-search-icon">search</span>
+			<input type="text" id="quipu-menu-search" class="quipu-sidebar-search-input"
+				placeholder="Buscar reporte..." autocomplete="off" aria-label="Buscar reporte en el menú">
+			<span class="quipu-sidebar-search-kbd" id="quipu-menu-search-kbd">Ctrl K</span>
+			<button type="button" id="quipu-menu-search-clear" class="quipu-sidebar-search-clear d-none"
+				title="Limpiar búsqueda (Esc)" aria-label="Limpiar búsqueda">&times;</button>
+		</div>
+	</div>
+
 	<aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
+		<div id="quipu-menu-no-results" class="quipu-sidebar-no-results d-none">
+			No se encontraron reportes con ese nombre.
+		</div>
 		<ul class="menu-inner">
 			<li class="menu-title small text-uppercase">
 				<span class="menu-title-text">MAIN</span>

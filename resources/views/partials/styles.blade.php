@@ -12,6 +12,7 @@
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/lightpick.css') }}" />
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/scss/style.css') }}" />
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/general.css?v=' . ($version ?? '1.0')) }}" />
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/quipu-executive.css?v=' . ($version ?? '1.0')) }}" />
 
 
 <link rel="icon" type="image/x-icon" href="{{ asset('assets/images/quipu/logo.ico?v=' . ($version ?? '1.0')) }}">

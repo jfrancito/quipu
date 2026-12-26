@@ -145,179 +145,36 @@
 
 
 
-	// ✅ EXPONER abrircargando al scope global - VERSIÓN MEJORADA
+	// ✅ EXPONER abrircargando al scope global - VERSIÓN EJECUTIVA QUIPU
 	window.abrircargando = function (mensaje, nivel = 3, efecto = 3) {
-		// Eliminar si existe
-		// debugger;
 		cerrarcargando();
-
-		var cadnivel = '';
-		for (var i = 0; i < nivel; i++) {
-			cadnivel = cadnivel + "../";
-		}
-
 		mensaje = setMensajeCargando(mensaje);
-		// debugger;
 
-		// Crear el contenedor principal
-		var $windowLoad = $('<div>', {
-			id: 'WindowLoad',
-			css: {
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				width: '100%',
-				height: '100%',
-				backgroundColor: 'rgba(0, 0, 0, 0.8)',
-				zIndex: 99999,
-				display: 'flex',
-				justifyContent: 'center',
-				alignItems: 'center',
-				overflow: 'hidden'
-			}
-		});
-
-		// Crear el contenedor del contenido
-		var $content = $('<div>', {
-			css: {
-				textAlign: 'center',
-				color: '#ffffff',
-				marginTop: '-250px'  // Esto lo sube 80px hacia arriba
-			}
-		});
-
-		// Crear la imagen
-		var imgSrc = (window.baseUrl ? window.baseUrl : '') + '/img/gif/mnto.gif';
-		var $img = $('<img>', {
-			src: imgSrc,
-			css: {
-				width: '200px',
-				display: 'block',
-				margin: '0 auto 20px'
-			},
-			// Fallback si no encuentra la imagen
-			error: function () {
-				$(this).attr('src', imgSrc);
-			}
-		});
-
-
-		if (efecto == 1) {
-			// Crear el mensaje
-			var $mensaje = $('<div>', {
-				class: 'msjcargando',
-				html: mensaje,
-				css: {
-					fontSize: '18px',
-					fontWeight: '600',
-					marginTop: '20px',
-					border: '2px solid white',
-					borderRadius: '13px',
-					padding: '15px 30px',
-					backgroundColor: 'rgba(255, 255, 255, 0.15)',  // Fondo semi-transparente
-					boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.1)',  // Sombra exterior e interior
-					textShadow: '2px 2px 8px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 255, 255, 0.3)',  // Sombra del texto más fuerte
-					backdropFilter: 'blur(10px)',  // Efecto blur de fondo
-					letterSpacing: '0.5px'  // Espaciado de letras para mejor legibilidad
-				}
-			});
-		}
-		if (efecto == 2) {
-			// Crear el mensaje
-			var $mensaje = $('<div>', {
-				class: 'msjcargando',
-				html: mensaje,
-				css: {
-					fontSize: '18px',
-					fontWeight: '600',
-					marginTop: '20px',
-					border: '2px solid rgba(255, 255, 255, 0.8)',
-					borderRadius: '13px',
-					padding: '15px 30px',
-					backgroundColor: 'rgba(0, 0, 0, 0.6)',
-					boxShadow: '0 0 20px rgba(255, 255, 255, 0.3), 0 0 40px rgba(255, 255, 255, 0.1), inset 0 0 10px rgba(255, 255, 255, 0.05)',
-					textShadow: '0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.5), 2px 2px 4px rgba(0, 0, 0, 0.8)'
-				}
-			});
-		}
-		if (efecto == 3) {
-			// Crear el mensaje
-			var $mensaje = $('<div>', {
-				class: 'msjcargando',
-				html: mensaje,
-				css: {
-					fontSize: '18px',
-					fontWeight: '700',
-					marginTop: '20px',
-					border: '2px solid rgba(255, 255, 255, 0.9)',
-					borderRadius: '13px',
-					padding: '15px 30px',
-					background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05))',
-					boxShadow: '0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) inset',
-					textShadow: '0 2px 4px rgba(0, 0, 0, 0.9), 0 0 15px rgba(255, 255, 255, 0.4)',
-					backdropFilter: 'blur(15px)',
-					WebkitBackdropFilter: 'blur(15px)',  // Para Safari
-					color: '#ffffff'
-				}
-			});
-		}
-
-		// Input oculto para foco
-		var $input = $('<input>', {
-			id: 'focusInput',
-			type: 'text',
-			css: {
-				position: 'absolute',
-				opacity: 0,
-				pointerEvents: 'none'
-			}
-		});
-
-		// Ensamblar todo
-		$content.append($img).append($mensaje);
-		$windowLoad.append($input).append($content);
-
-		// Agregar al body
-		$('body').append($windowLoad);
-
-		// Focus en el input oculto
-		$('#focusInput').focus();
-
-		console.log('✅ Modal de carga mostrado');
-	}
-
-	// Versión alternativa con spinner CSS (por si no hay gif)
-	window.abrircargandoSimple = function (mensaje) {
-		cerrarcargando();
-
-		mensaje = setMensajeCargando(mensaje);
+		var base = window.baseUrl ? window.baseUrl.replace(/\/$/, '') : '';
+		var logoSrc = base + '/assets/images/quipu/logo.png';
 
 		var html = `
-			<div id="WindowLoad" style="
-				position: fixed;
-				top: 0;
-				left: 0;
-				width: 100%;
-				height: 100%;
-				background: rgba(0, 0, 0, 0.8);
-				z-index: 99999;
-				display: flex;
-				justify-content: center;
-				align-items: center;
-			">
-				<div style="text-align: center; color: white;">
-					<div class="spinner-border text-light" role="status" style="width: 4rem; height: 4rem; margin-bottom: 20px;">
-						<span class="visually-hidden">Cargando...</span>
+			<div id="WindowLoad" class="quipu-loader-overlay">
+				<input id="focusInput" type="text" style="position:absolute;opacity:0;pointer-events:none;" />
+				<div class="quipu-loader-card">
+					<div class="quipu-loader-emblem">
+						<img src="${logoSrc}" alt="QUIPU" />
 					</div>
-					<div class="msjcargando" style="font-size: 18px; font-weight: 600;">
-						${mensaje}
-					</div>
+					<div class="quipu-loader-brand">QUIPU</div>
+					<div class="quipu-loader-msg msjcargando">${mensaje}</div>
+					<div class="quipu-loader-bar"></div>
 				</div>
 			</div>
 		`;
 
 		$('body').append(html);
-	}
+		$('#focusInput').focus();
+	};
+
+	// Versión alternativa (unificada con el diseño QUIPU)
+	window.abrircargandoSimple = function (mensaje) {
+		window.abrircargando(mensaje);
+	};
 
 	window.showAlertBS5 = function (texto, tipo, contenedor, velocidad = 100) {
 		const id = "rd" + Math.floor((Math.random() * 500) + 1);
@@ -382,6 +239,124 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (typeof window.sincronizarMenuActivo === 'function') {
 		window.sincronizarMenuActivo();
 	}
+
+	// Buscador rápido de reportes en el Sidebar (Ctrl+K / Esc)
+	(function initQuipuSidebarSearch() {
+		const input = document.getElementById('quipu-menu-search');
+		if (!input) return;
+
+		const clearBtn = document.getElementById('quipu-menu-search-clear');
+		const kbdHint = document.getElementById('quipu-menu-search-kbd');
+		const noResults = document.getElementById('quipu-menu-no-results');
+		const menuInner = document.querySelector('#layout-menu .menu-inner');
+		if (!menuInner) return;
+
+		const normalize = (str) => (str || '')
+			.toLowerCase()
+			.normalize('NFD')
+			.replace(/[\u0300-\u036f]/g, '')
+			.trim();
+
+		const filterMenu = () => {
+			const query = normalize(input.value);
+			const hasQuery = query.length > 0;
+
+			if (clearBtn) clearBtn.classList.toggle('d-none', !hasQuery);
+			if (kbdHint) kbdHint.classList.toggle('d-none', hasQuery);
+
+			const groups = menuInner.querySelectorAll(':scope > li.menu-item');
+			let visibleMatches = 0;
+
+			groups.forEach((li) => {
+				const subMenu = li.querySelector(':scope > ul.menu-sub');
+				if (!subMenu) {
+					// Inicio o Salir
+					if (!hasQuery) {
+						li.style.display = '';
+					} else {
+						const txt = normalize(li.textContent);
+						const match = txt.includes(query);
+						li.style.display = match ? '' : 'none';
+						if (match) visibleMatches++;
+					}
+					return;
+				}
+
+				const groupTitle = normalize(li.querySelector(':scope > a .title')?.textContent);
+				const groupMatches = hasQuery && groupTitle.includes(query);
+				const items = subMenu.querySelectorAll(':scope > li.opcmenu');
+				let anyItemVisible = false;
+
+				items.forEach((item) => {
+					const itemText = normalize(item.textContent);
+					const showItem = !hasQuery || groupMatches || itemText.includes(query);
+					item.style.display = showItem ? '' : 'none';
+					if (showItem) {
+						anyItemVisible = true;
+						if (hasQuery) visibleMatches++;
+					}
+				});
+
+				if (!hasQuery) {
+					li.style.display = '';
+					// Restaurar estado original: mantener solo el grupo activo abierto
+					if (!li.classList.contains('active')) {
+						li.classList.remove('open');
+						subMenu.style.display = 'none';
+					} else {
+						li.classList.add('open');
+						subMenu.style.display = 'block';
+					}
+				} else if (anyItemVisible) {
+					li.style.display = '';
+					li.classList.add('open');
+					subMenu.style.display = 'block';
+				} else {
+					li.style.display = 'none';
+				}
+			});
+
+			if (noResults) {
+				noResults.classList.toggle('d-none', !hasQuery || visibleMatches > 0);
+			}
+		};
+
+		input.addEventListener('input', filterMenu);
+
+		if (clearBtn) {
+			clearBtn.addEventListener('click', () => {
+				input.value = '';
+				filterMenu();
+				input.focus();
+			});
+		}
+
+		input.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				input.value = '';
+				filterMenu();
+				input.blur();
+			} else if (e.key === 'Enter') {
+				const firstVisible = menuInner.querySelector('li.opcmenu:not([style*="display: none"]) > a.menu-link');
+				if (firstVisible) {
+					firstVisible.click();
+				}
+			}
+		});
+
+		document.addEventListener('keydown', (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+				e.preventDefault();
+				// Si el sidebar está oculto, abrirlo primero
+				const toggleBtn = document.getElementById('header-burger-menu');
+				if (toggleBtn && toggleBtn.classList.contains('is-sidebar-hidden')) {
+					toggleBtn.click();
+				}
+				input.focus();
+				input.select();
+			}
+		});
+	})();
 
 	const forms = document.querySelectorAll('.frmcargando');
 

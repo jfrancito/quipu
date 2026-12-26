@@ -25,6 +25,16 @@
                             </svg>
                         </button>
                     </li>
+                    @php
+                        $mesesEs = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+                        $fechaHoy = now()->format('d') . ' ' . $mesesEs[(int)now()->format('n') - 1] . ' ' . now()->format('Y');
+                    @endphp
+                    <li class="d-none d-xl-inline-flex align-items-center">
+                        <span class="quipu-header-date">
+                            <span class="material-symbols-outlined">calendar_today</span>
+                            {{ $fechaHoy }}
+                        </span>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -51,59 +61,49 @@
                     </li>
 
 
+                    @php
+                        $uSes = Session::get('usuario');
+                        $uNombreCompleto = trim($uSes->nombre ?? $uSes->NombrePersona ?? $uSes->name ?? 'Usuario');
+                        $uUsername = trim($uSes->name ?? '');
+                        $uPartes = preg_split('/\s+/', $uNombreCompleto, -1, PREG_SPLIT_NO_EMPTY);
+                        $uNombreCorto = $uPartes[0] ?? $uNombreCompleto;
+                        if (count($uPartes) >= 2) {
+                            $uIniciales = strtoupper(mb_substr($uPartes[0], 0, 1) . mb_substr($uPartes[1], 0, 1));
+                        } else {
+                            $uIniciales = strtoupper(mb_substr($uNombreCompleto, 0, 2)) ?: 'QU';
+                        }
+                    @endphp
                     <li class="header-right-item">
-                        <div class="dropdown admin-profile">
-                            <div class="d-xxl-flex align-items-center bg-transparent border-0 text-start p-0 cursor dropdown-toggle"
-                                data-bs-toggle="dropdown">
-                                <div class="flex-shrink-0">
-                                    <img class="rounded-circle wh-40 administrator"
-                                        src="{{ asset('assets/images/APP/avatar.png') }}" alt="admin" />
-                                </div>
-                                <div class="flex-grow-1 ms-2">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <div class="d-none d-xxl-block">
-                                            <div class="d-flex align-content-center">
-                                                <h3>{{Session::get('usuario')->NombrePersona}} </h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="dropdown admin-profile quipu-user-menu">
+                            <button type="button"
+                                class="quipu-user-trigger"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+                                <span class="quipu-avatar" aria-hidden="true">{{ $uIniciales }}</span>
+                                <span class="quipu-user-meta d-none d-md-flex">
+                                    <span class="quipu-user-name">{{ $uNombreCorto }}</span>
+                                    @if(!empty($uUsername))
+                                        <span class="quipu-user-role">{{ $uUsername }}</span>
+                                    @endif
+                                </span>
+                                <span class="material-symbols-outlined quipu-user-chevron" aria-hidden="true">expand_more</span>
+                            </button>
 
-                            <div class="dropdown-menu border-0 bg-white dropdown-menu-end">
-                                <div class="d-flex align-items-center info">
-                                    <div class="flex-shrink-0">
-                                        <img class="rounded-circle wh-30 administrator"
-                                            src="{{ asset('assets/images/APP/avatar.png') }}" alt="admin" />
-                                    </div>
-                                    <div class="flex-grow-1 ms-2">
-                                        <h3 class="fw-medium">
-                                            {{Session::get('usuario')->NombrePersona}}
-                                            {{Session::get('usuario')->ApellidoPaterno}}
-                                            {{Session::get('usuario')->ApellidoMaterno}}
-                                        </h3>
-                                        <span class="fs-12"> {{Session::get('usuario')->nombre}} </span>
+                            <div class="dropdown-menu dropdown-menu-end quipu-user-dropdown">
+                                <div class="quipu-user-dropdown-head">
+                                    <span class="quipu-avatar quipu-avatar-sm" aria-hidden="true">{{ $uIniciales }}</span>
+                                    <div class="quipu-user-dropdown-info">
+                                        <div class="quipu-user-dropdown-fullname">{{ $uNombreCompleto }}</div>
+                                        @if(!empty($uUsername))
+                                            <div class="quipu-user-dropdown-sub">{{ '@' . strtolower($uUsername) }}</div>
+                                        @endif
                                     </div>
                                 </div>
-                                <ul class="admin-link ps-0 mb-0 list-unstyled">
-                                    <!-- <li>
-                                        <a class="dropdown-item d-flex align-items-center text-body" href="/my-profile">
-                                            <i class="material-symbols-outlined">account_circle</i>
-                                            <span class="ms-2"> Mi Perfil</span>
-                                        </a>
-                                    </li> -->
-
-                                    {{-- <li>
-                                        <a class="dropdown-item d-flex align-items-center text-body" href="/settings">
-                                            <i class="material-symbols-outlined">settings</i>
-                                            <span class="ms-2">Settings</span>
-                                        </a>
-                                    </li> --}}
+                                <ul class="quipu-user-dropdown-links ps-0 mb-0 list-unstyled">
                                     <li>
-                                        <a class="dropdown-item d-flex align-items-center text-body"
-                                            href="{{ url('cerrarsession') }}">
-                                            <i class="material-symbols-outlined">logout</i>
-                                            <span class="ms-2">Salir</span>
+                                        <a class="quipu-user-logout" href="{{ url('cerrarsession') }}">
+                                            <span class="material-symbols-outlined">logout</span>
+                                            <span>Cerrar sesión</span>
                                         </a>
                                     </li>
                                 </ul>
