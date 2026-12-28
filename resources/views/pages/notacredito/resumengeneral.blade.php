@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Resumen General - Notas de Crédito')
-@section('page-title', 'Resumen General - Notas de Crédito')
+@section('title', 'Resumen General - Notas de CrÃ©dito')
+@section('page-title', 'Resumen General - Notas de CrÃ©dito')
 @section('breadcrumb')
     <div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-between">
-        <h5 class="mb-0">Resumen General - Notas de Crédito</h5>
+        <h5 class="mb-0">Resumen General - Notas de CrÃ©dito</h5>
         <ol class="breadcrumb list-unstyled mt-0 mb-0 p-0">
             <li class="breadcrumb-item d-inline-block position-relative">
                 <a href="{{ url('/') }}" class="d-inline-block position-relative">
@@ -12,7 +12,7 @@
                 </a>
             </li>
             <li class="breadcrumb-item d-inline-block position-relative">
-                Notas de Crédito
+                Notas de CrÃ©dito
             </li>
             <li class="breadcrumb-item d-inline-block position-relative">
                 Resumen General
@@ -208,11 +208,11 @@
 @section('content')
     <div class="card bg-white border-0 rounded-3 mb-4">
         <div class="card-body p-4">
-            <!-- Encabezado Corporativo Idéntico a Margen por Marca -->
+            <!-- Encabezado Corporativo IdÃ©ntico a Margen por Marca -->
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
                 <h4 class="text-primary text-uppercase fw-bold mb-0">
                     <i class="material-symbols-outlined align-middle me-1">receipt_long</i>
-                    Resumen General - Notas de Crédito
+                    Resumen General - Notas de CrÃ©dito
                 </h4>
                 <span class="badge bg-primary-transparent text-primary fw-medium px-3 py-2 rounded-pill">
                     <i class="ri-checkbox-circle-line align-middle me-1"></i> Actualizado al: {{ $ultima_actualizacion }}
@@ -221,14 +221,14 @@
 
             <!-- Filtros Slicers Interactivos (5 filtros en fila con scroll horizontal) -->
             <div class="row g-2 mb-4 align-items-stretch">
-                <!-- 1. Año (Selección Única por defecto) -->
+                <!-- 1. AÃ±o (SelecciÃ³n Ãšnica por defecto) -->
                 <div class="col-xl-2 col-md-4">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                        <h6 class="filter-title mb-2 flex-shrink-0">Año
+                        <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -241,14 +241,14 @@
                     </div>
                 </div>
 
-                <!-- 2. Mes (Selección Única por defecto: último mes con datos) -->
+                <!-- 2. Mes (SelecciÃ³n Ãšnica por defecto: Ãºltimo mes con datos) -->
                 <div class="col-xl-3 col-md-8">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Mes
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -268,14 +268,14 @@
                     </div>
                 </div>
 
-                <!-- 3. Canal (Selección Múltiple por defecto) -->
+                <!-- 3. Canal (SelecciÃ³n MÃºltiple por defecto) -->
                 <div class="col-xl-2 col-md-4">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Canal
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="canal" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -288,14 +288,14 @@
                     </div>
                 </div>
 
-                <!-- 4. Empresa (Selección Múltiple por defecto) -->
+                <!-- 4. Empresa (SelecciÃ³n MÃºltiple por defecto) -->
                 <div class="col-xl-3 col-md-4">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Empresa
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empresa" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -308,14 +308,14 @@
                     </div>
                 </div>
 
-                <!-- 5. Estado Doc Contable (Selección Múltiple por defecto) -->
+                <!-- 5. Estado Doc Contable (SelecciÃ³n MÃºltiple por defecto) -->
                 <div class="col-xl-2 col-md-4">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Estado Doc
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="estado_doc" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="estado_doc" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="estado_doc" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -329,7 +329,7 @@
                 </div>
             </div>
 
-            <!-- Barra de Acciones Globales Idéntica a Margen por Marca -->
+            <!-- Barra de Acciones Globales IdÃ©ntica a Margen por Marca -->
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div class="d-flex gap-2 align-items-center">
                     <button id="btn-expand-all" class="btn btn-outline-secondary btn-sm">
@@ -364,7 +364,7 @@
                         <thead class="table-dark">
                             <tr id="header-cant-emision">
                                 <th class="table-sticky-col text-start" style="min-width: 220px;">Estado Contable</th>
-                                <!-- Meses generados dinámicamente -->
+                                <!-- Meses generados dinÃ¡micamente -->
                                 <th class="total-col" style="min-width: 110px;">Total General</th>
                             </tr>
                         </thead>
@@ -406,8 +406,8 @@
                         <thead class="table-dark">
                             <tr id="header-motivo-emision">
                                 <th class="table-sticky-col text-start" style="min-width: 240px;">Tipo Motivo / Motivo Interno</th>
-                                <th class="text-start" style="min-width: 140px;">Clasificación</th>
-                                <!-- Meses generados dinámicamente -->
+                                <th class="text-start" style="min-width: 140px;">ClasificaciÃ³n</th>
+                                <!-- Meses generados dinÃ¡micamente -->
                                 <th class="total-col" style="min-width: 120px;">Total General</th>
                             </tr>
                         </thead>
@@ -439,7 +439,7 @@
                         <thead class="table-dark">
                             <tr id="header-canal-emision">
                                 <th class="table-sticky-col text-start" style="min-width: 220px;">Canal de Venta</th>
-                                <!-- Meses generados dinámicamente -->
+                                <!-- Meses generados dinÃ¡micamente -->
                                 <th class="total-col" style="min-width: 120px;">Total General</th>
                             </tr>
                         </thead>
@@ -485,7 +485,7 @@
                         <thead class="table-dark">
                             <tr>
                                 <th class="table-sticky-col text-start" style="min-width: 280px;">Cliente / Tipo Motivo</th>
-                                <th class="text-start" style="min-width: 160px;">Clasificación</th>
+                                <th class="text-start" style="min-width: 160px;">ClasificaciÃ³n</th>
                                 <th class="num" style="min-width: 100px;">Cant. NC</th>
                                 <th class="num total-col" style="min-width: 140px;">Total S/</th>
                             </tr>
@@ -506,14 +506,6 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <!-- Botón Asistente Inteligente flotante idéntico a Margen por Marca -->
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
 @endsection
 
 @push('scripts')

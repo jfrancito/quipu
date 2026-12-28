@@ -1,239 +1,235 @@
 $(function () {
-    // ─── Variables globales del módulo ────────────────────────────────────────
+    "use strict";
+
     const $chatMessages = $('#chat-messages');
     const $resultsPanel = $('#results-panel');
     const $chatInput = $('#chat-input');
     const $btnSend = $('#btn-send');
     const $btnExport = $('#btn-export');
     const $btnExportPdf = $('#btn-export-pdf');
-    const $autocomplete = $('#autocomplete-list');
-    let currentChartData = null;
+    const $acList = $('#autocomplete-list');
+
+    let currentResponse = null;
     let currentSessionId = null;
-    let autocompleteTimeout = null;
+    let activeChartInstance = null;
+    let acTimer = null;
 
-    // Registro: { rid → responseData } para burbujas clickeables
     const responseRegistry = {};
-    let msgIdCounter = 0;
+    let msgCounter = 0;
 
-    // ─── Helpers ──────────────────────────────────────────────────────────────
-    function getMonthName(n) {
-        return ['', 'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'][parseInt(n)] || `Mes ${n}`;
+    const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const QUIPU_PALETTE = ['#0f172a', '#d4af37', '#059669', '#334155', '#b45309', '#0284c7', '#475569', '#7c2d12'];
+
+    function csrfToken() {
+        return $('meta[name="csrf-token"]').attr('content') || $('#token').val();
     }
 
-    // ─── Send Message (función declarada, se eleva/hoistea dentro del scope) ──
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // ─── Envío de consulta ────────────────────────────────────────────────────
     function sendMessage(text) {
         text = (typeof text === 'string' ? text : $chatInput.val()).trim();
         if (!text) return;
-        $chatInput.val('');
-        appendChatMessage('user', text);
-        showTyping();
-        clearResults();
 
-        const filtroAnio = $('#filtro-anio').val() || 'todos';
-        const filtroEmpresa = $('#filtro-empresa').val() || 'todas';
+        $chatInput.val('');
+        $acList.addClass('d-none').empty();
+        appendChatMessage('user', escapeHtml(text));
+        showTyping();
+        showLoadingPanel();
 
         $.ajax({
-            url: window.baseUrl + '/ajax-consultar-asistente-ventas',
+            url: (window.baseUrl || '') + '/ajax-consultar-asistente-ventas',
             type: 'POST',
             data: {
                 pregunta: text,
                 session_id: currentSessionId,
-                filtro_anio: filtroAnio,
-                filtro_empresa: filtroEmpresa,
-                _token: $('meta[name="csrf-token"]').attr('content')
+                filtro_anio: $('#filtro-anio').val() || 'todos',
+                filtro_empresa: $('#filtro-empresa').val() || 'todas',
+                filtro_tipo_cliente: $('#filtro-tipo-cliente').val() || 'TERCERO',
+                _token: csrfToken()
             },
-            timeout: 120000, // 2 minutos para consultas complejas
+            timeout: 120000,
             success: function (res) {
                 hideTyping();
-                if (res.success) {
+                if (res && res.success) {
                     currentSessionId = res.session_id;
-                    hideTyping();
-                    let responseText = res.analysis_ia || res.mensaje || 'Aquí están los resultados:';
-                    appendChatMessage('assistant', responseText, res);
-                    currentChartData = res;
-                    renderResults(res);
-                    $btnExport.prop('disabled', false);
-                    $btnExportPdf.prop('disabled', false);
+                    currentResponse = res;
+                    appendChatMessage('assistant', res.mensaje || 'Análisis completado.', res);
+
+                    if (!res.es_conversacional) {
+                        renderResults(res);
+                        const hasRows = Array.isArray(res.data) && res.data.length > 0;
+                        $btnExport.prop('disabled', !hasRows);
+                        $btnExportPdf.prop('disabled', !hasRows);
+                    } else {
+                        renderConversationalState(res);
+                    }
                 } else {
-                    appendChatMessage('assistant', res.error || 'No se pudo procesar la consulta.');
-                    $resultsPanel.html(`<div class="empty-state"><i class="material-symbols-outlined">error_outline</i><p>${res.error || 'Error desconocido'}</p></div>`);
+                    const err = (res && res.error) ? res.error : 'No se pudo procesar la consulta.';
+                    appendChatMessage('assistant', escapeHtml(err));
+                    renderErrorPanel(err);
                 }
             },
             error: function (xhr) {
                 hideTyping();
-                let msg = 'Error de conexión. Intenta de nuevo.';
+                let msg = 'Error al procesar la consulta. Intenta nuevamente.';
                 if (xhr.responseJSON && xhr.responseJSON.error) {
                     msg = xhr.responseJSON.error;
-                } else if (xhr.responseText) {
-                    // Si es error de PHP o timeout, extraer mensaje si es posible
-                    const match = xhr.responseText.match(/Exception: (.*?) in/);
-                    if (match) msg = "Error del servidor: " + match[1];
-                    else msg = "Error del servidor (" + xhr.status + ").";
                 }
-                appendChatMessage('assistant', msg);
+                appendChatMessage('assistant', escapeHtml(msg));
+                renderErrorPanel(msg);
             }
         });
     }
 
-    // Exponer globalmente para onclick en alert-cards y drill-down
     window.sendMessage = sendMessage;
+    window.setQuery = function (q) {
+        $chatInput.val(q);
+        sendMessage(q);
+    };
 
-    // ─── Event Handlers ───────────────────────────────────────────────────────
-    $chatInput.on('keypress', function (e) {
-        if (e.which === 13 && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    $chatInput.on('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        } else if (e.key === 'Escape') {
+            $acList.addClass('d-none');
+        }
     });
-    $btnSend.on('click', function () { sendMessage(); });
-    window.setQuery = function (query) { $chatInput.val(query); sendMessage(); };
 
-    $(document).on('click', '.query-shortcut', function () {
-        $chatInput.val($(this).data('query'));
+    $btnSend.on('click', function () {
         sendMessage();
     });
 
-    $btnExport.on('click', function () {
-        if (currentChartData) exportToCSV(currentChartData);
+    // ─── Autocompletado de Marcas / Clientes / Productos ──────────────────────
+    $chatInput.on('input', function () {
+        const val = $(this).val().trim();
+        clearTimeout(acTimer);
+        const lastWord = val.split(/\s+/).pop() || '';
+        if (lastWord.length < 3) {
+            $acList.addClass('d-none').empty();
+            return;
+        }
+        acTimer = setTimeout(() => {
+            $.post((window.baseUrl || '') + '/ajax-autocomplete-chat', {
+                term: lastWord,
+                _token: csrfToken()
+            }, function (items) {
+                if (!Array.isArray(items) || items.length === 0) {
+                    $acList.addClass('d-none').empty();
+                    return;
+                }
+                let html = '';
+                items.slice(0, 8).forEach(it => {
+                    html += `<div class="qai-ac-item" data-label="${escapeHtml(it.label)}">
+                        <span>${escapeHtml(it.label)}</span>
+                        <span class="qai-ac-type">${escapeHtml(it.type)}</span>
+                    </div>`;
+                });
+                $acList.html(html).removeClass('d-none');
+            });
+        }, 260);
     });
 
-    $btnExportPdf.on('click', function () {
-        if (!currentChartData) return;
-        const element = document.getElementById('results-panel');
-        const opt = {
-            margin: 0.5,
-            filename: `reporte_bi_${Date.now()}.pdf`,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, backgroundColor: '#10121d' },
-            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-        };
-        $btnExportPdf.prop('disabled', true).html('<i class="material-symbols-outlined">sync</i>...');
-        html2pdf().set(opt).from(element).save().then(() => {
-            $btnExportPdf.prop('disabled', false).html('<i class="material-symbols-outlined">picture_as_pdf</i> PDF');
-        });
+    $(document).on('click', '.qai-ac-item', function () {
+        const label = $(this).data('label');
+        const words = $chatInput.val().trim().split(/\s+/);
+        words.pop();
+        words.push(`"${label}"`);
+        $chatInput.val(words.join(' ') + ' ').focus();
+        $acList.addClass('d-none').empty();
     });
 
-
-    // ─── Nueva Conversación (Modal Personalizado) ──────────────────────────────
-    const $ncModal = $('#modal-confirmar-nueva');
-
-    $(document).on('click', '#btn-nueva-conversacion', function () {
-        $ncModal.addClass('show'); // Abrir modal bonito
-    });
-
-    $(document).on('click', '#btn-nc-cancelar', function () {
-        $ncModal.removeClass('show'); // Cerrar sin hacer nada
-    });
-
-    $(document).on('click', '#btn-nc-confirmar', function () {
-        $ncModal.removeClass('show');
-
-        // Ejecutar reset del chat
-        currentSessionId = null;
-        $chatMessages.html('');
-        $resultsPanel.html(`
-            <div class="empty-state">
-                <div class="empty-state-icon"><i class="material-symbols-outlined">bar_chart</i></div>
-                <div class="empty-state-title">Resultados</div>
-                <div class="empty-state-sub">Haz una pregunta para ver el análisis aquí</div>
-            </div>`);
-        $btnExport.prop('disabled', true);
-        appendChatMessage('assistant', '¡Nueva conversación iniciada! ¿Sobre qué datos quieres analizar hoy?');
-    });
-
-    // Cerrar al hacer clic fuera de la card
-    $ncModal.on('click', function (e) {
-        if (e.target === this) $ncModal.removeClass('show');
-    });
-
-    // ─── Filtros: badge activo ────────────────────────────────────────────────
-    function updateFilterBadge() {
-        const anio = $('#filtro-anio').val();
-        const empresa = $('#filtro-empresa').val();
-        const active = (anio !== 'todos') || (empresa !== 'todas');
-        $('#filter-active-badge').toggleClass('d-none', !active);
-    }
-    $(document).on('change', '#filtro-anio, #filtro-empresa', updateFilterBadge);
-
-    // ─── Chat UI ──────────────────────────────────────────────────────────────
-    function appendChatMessage(role, text, responseData = null) {
+    // ─── Burbujas del Chat ────────────────────────────────────────────────────
+    function appendChatMessage(role, htmlText, responseData = null) {
         const isUser = role === 'user';
         const avatarCls = isUser ? 'user' : 'ai';
-        const icon = isUser ? 'person' : 'smart_toy';
+        const icon = isUser ? 'person' : 'auto_awesome';
         const bubbleCls = isUser ? 'user' : 'ai';
-        const msgCls = isUser ? 'user' : '';
 
         let dataAttr = '';
-        let clickStyle = '';
-        let hintBadge = '';
+        let cursor = '';
+        let viewPill = '';
 
-        if (!isUser && responseData) {
-            const id = 'res_' + (++msgIdCounter);
-            responseRegistry[id] = responseData;
-            dataAttr = `data-rid="${id}"`;
-            clickStyle = 'cursor:pointer;';
-            hintBadge = `<span class="msg-view-hint" title="Ver resultado en el panel">
-                              <i class="material-symbols-outlined" style="font-size:.9rem;vertical-align:middle">bar_chart</i>
-                          </span>`;
+        if (!isUser && responseData && !responseData.es_conversacional && Array.isArray(responseData.data)) {
+            const rid = 'res_' + (++msgCounter);
+            responseRegistry[rid] = responseData;
+            dataAttr = `data-rid="${rid}"`;
+            cursor = 'cursor:pointer;';
+            $('.qai-bubble.ai').removeClass('is-selected');
+            viewPill = `<div class="qai-view-pill"><i class="material-symbols-outlined" style="font-size:14px">bar_chart</i> Ver tabla y gráfico (${responseData.data.length} filas)</div>`;
         }
 
         let feedbackHtml = '';
         if (!isUser && responseData && responseData.message_id) {
-            const fb = responseData.feedback; // 'up', 'down', null
-            const upActive = fb === 'up' ? 'active-up' : '';
-            const downActive = fb === 'down' ? 'active-down' : '';
-            const disabled = fb ? 'pointer-events:none' : '';
-
+            const fb = responseData.feedback;
+            const upCls = fb === 'up' ? 'active-up' : '';
+            const dnCls = fb === 'down' ? 'active-down' : '';
+            const lock = fb ? 'pointer-events:none;' : '';
             feedbackHtml = `
-                <div class="feedback-actions" data-msg-id="${responseData.message_id}">
-                    <button class="btn-feedback fb-up ${upActive}" style="${disabled}" title="Respuesta útil"><i class="material-symbols-outlined">thumb_up</i></button>
-                    <button class="btn-feedback fb-down ${downActive}" style="${disabled}" title="Respuesta incorrecta"><i class="material-symbols-outlined">thumb_down</i></button>
+                <div class="qai-feedback" data-msg-id="${responseData.message_id}">
+                    <button class="btn-feedback fb-up ${upCls}" style="${lock}" title="Cifra útil y exacta"><i class="material-symbols-outlined">thumb_up</i></button>
+                    <button class="btn-feedback fb-down ${dnCls}" style="${lock}" title="Reportar observación"><i class="material-symbols-outlined">thumb_down</i></button>
                 </div>`;
         }
 
         $chatMessages.append(`
-            <div class="chat-message ${msgCls}">
-                <div class="msg-avatar ${avatarCls}"><i class="material-symbols-outlined">${icon}</i></div>
-                <div class="msg-bubble ${bubbleCls}" ${dataAttr} style="${clickStyle}">${text}${hintBadge}</div>
-                ${feedbackHtml}
+            <div class="qai-msg ${isUser ? 'user' : ''}">
+                <div class="qai-msg-avatar ${avatarCls}"><i class="material-symbols-outlined" style="font-size:16px">${icon}</i></div>
+                <div class="qai-bubble-wrap">
+                    <div class="qai-bubble ${bubbleCls} ${dataAttr ? 'is-selected' : ''}" ${dataAttr} style="${cursor}">
+                        <div>${htmlText}</div>
+                        ${viewPill}
+                    </div>
+                    ${feedbackHtml}
+                </div>
             </div>
         `);
         $chatMessages.scrollTop($chatMessages[0].scrollHeight);
     }
 
-    // Clic en burbuja con datos → mostrar en panel derecho
-    $(document).on('click', '.msg-bubble[data-rid]', function () {
+    $(document).on('click', '.qai-bubble[data-rid]', function () {
         const rid = $(this).data('rid');
         const rd = responseRegistry[rid];
         if (!rd) return;
-        currentChartData = rd;
+        $('.qai-bubble.ai').removeClass('is-selected');
+        $(this).addClass('is-selected');
+        currentResponse = rd;
         renderResults(rd);
-        $btnExport.prop('disabled', false);
-        $('.msg-bubble[data-rid]').css('outline', '');
-        $(this).css('outline', '2px solid #6366f1');
+        const hasRows = Array.isArray(rd.data) && rd.data.length > 0;
+        $btnExport.prop('disabled', !hasRows);
+        $btnExportPdf.prop('disabled', !hasRows);
     });
 
-    // Feedback Handler
     $(document).on('click', '.btn-feedback', function (e) {
         e.stopPropagation();
         const $btn = $(this);
-        const $parent = $btn.closest('.feedback-actions');
-        const msgId = $parent.data('msg-id');
+        const $wrap = $btn.closest('.qai-feedback');
+        const msgId = $wrap.data('msg-id');
         const isUp = $btn.hasClass('fb-up');
-        const vote = isUp ? 'up' : 'down';
-
-        $parent.find('.btn-feedback').removeClass('active-up active-down').css('pointer-events', 'none');
+        $wrap.find('.btn-feedback').css('pointer-events', 'none');
         $btn.addClass(isUp ? 'active-up' : 'active-down');
 
-        $.post(window.baseUrl + '/ajax-chat-feedback', {
-            _token: $('meta[name="csrf-token"]').attr('content'),
+        $.post((window.baseUrl || '') + '/ajax-chat-feedback', {
+            _token: csrfToken(),
             message_id: msgId,
-            vote: vote
+            vote: isUp ? 'up' : 'down'
         });
     });
 
     function showTyping() {
         $chatMessages.append(`
-            <div class="chat-message" id="typing-indicator">
-                <div class="msg-avatar ai"><i class="material-symbols-outlined">smart_toy</i></div>
-                <div class="msg-bubble ai"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+            <div class="qai-msg" id="typing-indicator">
+                <div class="qai-msg-avatar ai"><i class="material-symbols-outlined" style="font-size:16px">auto_awesome</i></div>
+                <div class="qai-bubble-wrap">
+                    <div class="qai-bubble ai"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+                </div>
             </div>
         `);
         $chatMessages.scrollTop($chatMessages[0].scrollHeight);
@@ -245,668 +241,539 @@ $(function () {
         $btnSend.prop('disabled', false);
     }
 
-    function clearResults() {
+    function showLoadingPanel() {
         $btnExport.prop('disabled', true);
+        $btnExportPdf.prop('disabled', true);
         $resultsPanel.html(`
-            <div class="d-flex align-items-center justify-content-center h-100" style="min-height:200px">
-                <div class="text-center">
-                    <div class="spinner-border" style="color:#6366f1;width:2rem;height:2rem" role="status"></div>
-                    <div class="mt-2" style="font-size:.8rem;color:#94a3b8">Analizando tu consulta...</div>
-                </div>
-            </div>`);
+            <div class="d-flex flex-column align-items-center justify-content-center h-100 py-5">
+                <div class="spinner-border mb-3" style="color:#d4af37;width:2.3rem;height:2.3rem;" role="status"></div>
+                <div class="fw-bold" style="color:#0f172a;font-size:0.88rem;">Consultando modelo oficial en PostgreSQL...</div>
+                <div class="text-muted" style="font-size:0.76rem;">Verificando Venta Neta, Margen Op. y Margen D.Gasto</div>
+            </div>
+        `);
     }
 
-    // ─── Helpers de datos ─────────────────────────────────────────────────────
-    function getDimensionKey(item) {
-        const preferred = [
-            'periodo', 'periodo_nombre', 'mes_nombre', 'mes',
-            'jefe_venta_nombre', 'cliente_nombre', 'producto_nombre',
-            'area_venta', 'canal_venta', 'subcanal_venta', 'tipo_cliente',
-            'empresa_nombre', 'subfamilia_nombre'
-        ];
-        // Si hay 'anio' y 'mes', preferir una combinación si existiera, pero por ahora priorizamos 'mes' si está,
-        // o 'anio' solo si no hay nada más específico. 'anio' al final.
+    function renderErrorPanel(msg) {
+        $resultsPanel.html(`
+            <div class="d-flex flex-column align-items-center justify-content-center h-100 py-5 text-center">
+                <i class="material-symbols-outlined text-danger mb-2" style="font-size:40px">error_outline</i>
+                <div class="fw-bold text-dark mb-1">No se pudo completar la consulta</div>
+                <div class="text-muted small" style="max-width:420px">${escapeHtml(msg)}</div>
+            </div>
+        `);
+    }
 
-        for (const k of preferred) {
-            if (item[k] !== undefined && item[k] !== null) return k;
+    function renderConversationalState(res) {
+        const chips = (res.preguntas_sugeridas || []).map(q =>
+            `<button class="qai-chip" onclick="setQuery('${escapeHtml(q).replace(/'/g, "\\'")}')">${escapeHtml(q)}</button>`
+        ).join('');
+        $resultsPanel.html(`
+            <div class="qai-welcome">
+                <h6 class="fw-bold text-dark mb-2">Consultas sugeridas para Gerencia</h6>
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-2">${chips}</div>
+            </div>
+        `);
+    }
+
+    // ─── Formateo Determinístico de Celdas ────────────────────────────────────
+    function formatCell(colKey, val, colMeta) {
+        if (val === null || val === undefined || val === '') return '—';
+        const k = String(colKey).toLowerCase();
+        const type = colMeta ? colMeta.type : null;
+
+        if (k === 'anio') return String(val).replace(/[,.]/g, '');
+        if (k === 'mes') {
+            const m = parseInt(val, 10);
+            return MESES[m] ? `${m} - ${MESES[m]}` : String(val);
         }
-
-        // Secondary priority
-        if (item.anio || item.year) return item.anio ? 'anio' : 'year';
-
-        return Object.keys(item)[0];
-    }
-
-    function formatValue(key, val) {
-        if (val === null || val === undefined) return '—';
-        const k = key.toLowerCase();
-
-        // Fix: Años sin comas (2,025 -> 2025)
-        if (['anio', 'year', 'año'].includes(k)) return String(val).replace(/[,.]/g, '');
+        if (k === 'trimestre') return 'T' + val;
 
         const n = parseFloat(val);
-        if (!isNaN(n)) {
-            if (['variacion', 'participacion', 'crecimiento', 'pct', 'porcentaje'].some(x => k.includes(x)))
-                return (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
-            if (['kilos', 'peso', 'kilogramos'].some(x => k.includes(x)))
-                return n.toLocaleString('es-PE', { minimumFractionDigits: 0 }) + ' kg';
-            if (['num_ventas', 'clientes', 'ordenes', 'cantidad', 'unidades'].some(x => k.includes(x)))
-                return n.toLocaleString('es-PE');
-            if (['total', 'importe', 'monto', 'precio', 'ticket', 'promedio', 'igv', 'sin_igv'].some(x => k.includes(x)) || k === 'total')
-                return 'S/. ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2 });
-            return n % 1 === 0 ? n.toLocaleString('es-PE') : n.toLocaleString('es-PE', { minimumFractionDigits: 2 });
+        if (isNaN(n)) return escapeHtml(val);
+
+        if (type === 'percent' || /(pct|porcentaje|variacion|crecimiento|participacion)/.test(k)) {
+            return n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
         }
-        return String(val);
+        if (type === 'money' || /(venta|costo|margen|gasto|comision|precio|importe|soles)/.test(k)) {
+            const dec = /precio_|_unit|_50kg/.test(k) ? 2 : 2;
+            return 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+        if (type === 'decimal' || /(sacos|50kg|kilos|peso)/.test(k)) {
+            return n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return Number.isInteger(n)
+            ? n.toLocaleString('es-PE')
+            : n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function humanizeKey(key) {
-        const map = {
-            jefe_venta_nombre: 'Jefe de Venta', cliente_nombre: 'Cliente',
-            producto_nombre: 'Producto', area_venta: 'Área de Venta',
-            canal_venta: 'Canal', subcanal_venta: 'Subcanal',
-            tipo_cliente: 'Tipo Cliente', empresa_nombre: 'Empresa',
-            subfamilia_nombre: 'Subfamilia', periodo: 'Período',
-            total: 'Total (S/.)', num_ventas: '# Ventas',
-            kilos_vendidos: 'Kilos', clientes_activos: 'Clientes',
-            ticket_promedio: 'Ticket Prom.', precio_promedio: 'Precio Prom.',
-            variacion_pct: 'Variación %', participacion: 'Participación %',
-            mes: 'Mes', anio: 'Año'
-        };
-        return map[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    function getColLabel(colKey, metaMap) {
+        if (metaMap && metaMap[colKey] && metaMap[colKey].label) {
+            return metaMap[colKey].label;
+        }
+        return colKey.replace(/_/g, ' ').toUpperCase();
     }
 
-    function buildFullTable(data, alertas) {
-        if (!data || !data.length) return '';
-        const keys = Object.keys(data[0]);
-        const dimKey = getDimensionKey(data[0]);
+    // ─── Renderizado Ejecutivo del Panel Derecho ──────────────────────────────
+    function renderResults(res) {
+        $('#qai-report-title').text(res.titulo_reporte || 'Análisis Ejecutivo de Ventas y Márgenes');
 
-        const thead = `<thead><tr class="table-header-row">
-            ${keys.map(k => `<th class="border-0 fs-11 fw-bold text-muted text-uppercase px-3 py-2${k !== dimKey ? ' text-end' : ''}">${humanizeKey(k)}</th>`).join('')}
-        </tr></thead>`;
+        const rows = Array.isArray(res.data) ? res.data : [];
+        const totals = res.totals || {};
+        const metaMap = res.columns_meta || {};
+        const filtros = Array.isArray(res.filtros_aplicados) ? res.filtros_aplicados : [];
 
-        const tbody = `<tbody>${data.map((item, idx) => {
-            const dimVal = String(item[dimKey] || '');
-            const alerta = (alertas || []).find(a => a.concepto === dimVal);
-            const rowCls = alerta ? (alerta.tipo === 'danger' ? 'row-danger' : 'row-warning') : (idx % 2 ? 'row-alt' : '');
-            const cells = keys.map(k => {
-                const isDim = k === dimKey;
-                const warnIcon = (isDim && alerta) ? `<i class="material-symbols-outlined align-middle fs-6 ms-1 text-danger" title="${alerta.motivo}">warning</i>` : '';
-                return `<td class="px-3 py-2${isDim ? ' fw-semibold text-dark' : ' text-end text-secondary'}">${formatValue(k, item[k])}${warnIcon}</td>`;
-            }).join('');
-            return `<tr class="data-row ${rowCls}">${cells}</tr>`;
-        }).join('')}</tbody>`;
+        // 1. Cintilla de transparencia de filtros aplicados
+        let filtrosHtml = '';
+        if (filtros.length > 0) {
+            filtrosHtml = `<div class="qai-applied-bar">
+                <span class="text-muted fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;">Criterios aplicados:</span>
+                ${filtros.map(f => `<span class="qai-filter-pill">${escapeHtml(f)}</span>`).join('')}
+            </div>`;
+        }
 
-        return `<div class="table-wrapper"><table class="data-table">${thead}${tbody}</table></div>`;
-    }
-
-    // ─── Render Principal ─────────────────────────────────────────────────────
-    function renderResults(response) {
-        if (!response.data || response.data.length === 0) {
-            $resultsPanel.html(`<div class="empty-state"><i class="material-symbols-outlined">search_off</i><p>No se encontraron datos para esta consulta.</p></div>`);
+        if (rows.length === 0) {
+            const chipsEmpty = (res.preguntas_sugeridas || []).map(q =>
+                `<button class="qai-chip" onclick="setQuery('${escapeHtml(q).replace(/'/g, "\\'")}')">${escapeHtml(q)}</button>`
+            ).join('');
+            $resultsPanel.html(`
+                ${filtrosHtml}
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+                    <i class="material-symbols-outlined text-muted mb-2" style="font-size:42px">search_off</i>
+                    <h6 class="fw-bold text-dark">Sin registros para estos filtros</h6>
+                    <p class="text-muted small mb-3">Prueba cambiando el año o revisando el criterio aplicado.</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">${chipsEmpty}</div>
+                </div>
+            `);
             return;
         }
 
-        const layout = response.layout_sugerido || 'detailed_table';
-        const config = response.config_visual || {};
-        const icon = config.icono || 'analytics';
-        const color = config.color_base || '#0d6efd';
-        const temporal = response.comparativo_temporal || null;
-        const alertas = response.alertas || [];
-        const data = response.data;
-        const dimKey = getDimensionKey(data[0]);
+        // 2. KPI Cards Ejecutivas (desde totales verificados en PHP)
+        const kpiCards = [];
+        if (totals.venta_neta !== undefined) {
+            kpiCards.push(`
+                <div class="qai-kpi-box" style="--kpi-color:#0f172a">
+                    <div class="qai-kpi-lbl"><span>Venta Neta</span></div>
+                    <div class="qai-kpi-val">S/ ${Number(totals.venta_neta).toLocaleString('es-PE', { maximumFractionDigits: 0 })}</div>
+                </div>`);
+        } else if (totals.venta_bruta !== undefined) {
+            kpiCards.push(`
+                <div class="qai-kpi-box" style="--kpi-color:#0f172a">
+                    <div class="qai-kpi-lbl"><span>Venta Bruta</span></div>
+                    <div class="qai-kpi-val">S/ ${Number(totals.venta_bruta).toLocaleString('es-PE', { maximumFractionDigits: 0 })}</div>
+                </div>`);
+        }
 
-        const temporalBadge = temporal ? (() => {
-            const up = temporal.porcentaje_variacion >= 0;
-            return `<span class="temporal-badge ${up ? 'up' : 'down'}">
-                <i class="material-symbols-outlined">${up ? 'trending_up' : 'trending_down'}</i>
-                ${up ? '+' : ''}${temporal.porcentaje_variacion}% ${temporal.etiqueta}
-            </span>`;
-        })() : '';
+        if (totals.margen_op !== undefined) {
+            const pctOp = totals.pct_margen_op !== undefined ? `<span class="qai-kpi-pct">${Number(totals.pct_margen_op).toFixed(2)}%</span>` : '';
+            kpiCards.push(`
+                <div class="qai-kpi-box" style="--kpi-color:#d4af37">
+                    <div class="qai-kpi-lbl"><span>Margen Op.</span>${pctOp}</div>
+                    <div class="qai-kpi-val">S/ ${Number(totals.margen_op).toLocaleString('es-PE', { maximumFractionDigits: 0 })}</div>
+                </div>`);
+        }
 
-        let sections = [];
+        if (totals.margen_d_gasto !== undefined) {
+            const pctDg = totals.pct_margen_d_gasto !== undefined ? `<span class="qai-kpi-pct">${Number(totals.pct_margen_d_gasto).toFixed(2)}%</span>` : '';
+            kpiCards.push(`
+                <div class="qai-kpi-box" style="--kpi-color:#059669">
+                    <div class="qai-kpi-lbl"><span>Margen D.Gasto</span>${pctDg}</div>
+                    <div class="qai-kpi-val">S/ ${Number(totals.margen_d_gasto).toLocaleString('es-PE', { maximumFractionDigits: 0 })}</div>
+                </div>`);
+        }
 
-        if (response.insight_principal) {
-            sections.push(`
-                <div class="insight-card">
-                    <div class="insight-icon"><i class="material-symbols-outlined">lightbulb</i></div>
+        if (totals.sacos_50kg !== undefined) {
+            kpiCards.push(`
+                <div class="qai-kpi-box" style="--kpi-color:#334155">
+                    <div class="qai-kpi-lbl"><span>Volumen (50kg)</span></div>
+                    <div class="qai-kpi-val">${Number(totals.sacos_50kg).toLocaleString('es-PE', { maximumFractionDigits: 0 })} <small class="fs-12 fw-normal text-muted">sacos</small></div>
+                </div>`);
+        }
+
+        const kpiHtml = kpiCards.length ? `<div class="qai-kpi-grid">${kpiCards.join('')}</div>` : '';
+
+        // 3. Insight Titular
+        let insightHtml = '';
+        if (res.insight_principal) {
+            insightHtml = `
+                <div class="qai-insight-card">
+                    <i class="material-symbols-outlined">verified</i>
                     <div>
-                        <div class="insight-label">Insight del Asistente</div>
-                        <div class="insight-text">${response.insight_principal}</div>
+                        <div class="qai-insight-kicker">Hallazgo Ejecutivo Verificado</div>
+                        <div class="qai-insight-headline">${escapeHtml(res.insight_principal)}</div>
                     </div>
-                </div>`);
-        }
-
-        if (layout === 'medal_ranking') {
-            const medals = ['🥇', '🥈', '🥉'];
-            const bgs = ['rgba(255,215,0,0.12)', 'rgba(192,192,192,0.12)', 'rgba(205,127,50,0.12)'];
-            const borders = ['#f5c518', '#aaa', '#cd7f32'];
-
-            const podium = data.slice(0, 3).map((item, i) => {
-                const label = String(item[dimKey] || `#${i + 1}`);
-                const total = parseFloat(item.total || 0);
-                const extras = Object.entries(item)
-                    .filter(([k]) => k !== dimKey && k !== 'total')
-                    .map(([k, v]) => `<div class="medal-extra"><span>${humanizeKey(k)}</span><span>${formatValue(k, v)}</span></div>`)
-                    .join('');
-                return `<div class="medal-card" style="background:${bgs[i]};border-color:${borders[i]}">
-                    <div class="medal-emoji">${medals[i]}</div>
-                    <div class="medal-name" title="${label}">${label}</div>
-                    <div class="medal-value">S/. ${total.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</div>
-                    ${extras}
                 </div>`;
+        }
+
+        // 4. Gráfico (si hay > 1 fila y chart_type !== 'none')
+        const showChart = rows.length > 1 && res.chart_type && res.chart_type !== 'none' && Array.isArray(res.labels) && res.labels.length > 1;
+        const chartCanvasId = 'qai-chart-' + Date.now();
+        const chartHtml = showChart ? `
+            <div class="qai-chart-card">
+                <div class="qai-chart-box">
+                    <canvas id="${chartCanvasId}"></canvas>
+                </div>
+            </div>` : '';
+
+        // 5. Tabla Ejecutiva + Fila TOTAL
+        const cols = Object.keys(rows[0]);
+        const theadHtml = cols.map((c, idx) => {
+            const m = metaMap[c];
+            const isRight = idx > 0 && m && m.type !== 'text' && m.type !== 'period';
+            return `<th class="${isRight ? 'text-end' : 'text-start'}">${escapeHtml(getColLabel(c, metaMap))}</th>`;
+        }).join('');
+
+        const tbodyHtml = rows.map(r => {
+            const tds = cols.map((c, idx) => {
+                const m = metaMap[c];
+                const isRight = idx > 0 && m && m.type !== 'text' && m.type !== 'period';
+                const isBold = idx === 0 || c === 'margen_op' || c === 'margen_d_gasto';
+                return `<td class="${isRight ? 'text-end' : 'text-start'} ${isBold ? 'fw-semibold' : ''}">${formatCell(c, r[c], m)}</td>`;
             }).join('');
+            return `<tr>${tds}</tr>`;
+        }).join('');
 
-            sections.push(`
-                <div class="section-header">
-                    <i class="material-symbols-outlined" style="color:#f5c518">emoji_events</i>
-                    <span>Top Ranking</span>${temporalBadge}
+        let tfootHtml = '';
+        if (rows.length > 1 && Object.keys(totals).length > 0) {
+            const footTds = cols.map((c, idx) => {
+                if (idx === 0) return `<td class="text-start">TOTAL (${rows.length})</td>`;
+                if (totals[c] !== undefined) {
+                    return `<td class="text-end">${formatCell(c, totals[c], metaMap[c])}</td>`;
+                }
+                return `<td class="text-end">—</td>`;
+            }).join('');
+            tfootHtml = `<tfoot><tr>${footTds}</tr></tfoot>`;
+        }
+
+        const tableHtml = `
+            <div class="qai-table-card">
+                <div class="qai-table-scroll">
+                    <table class="qai-table">
+                        <thead><tr>${theadHtml}</tr></thead>
+                        <tbody>${tbodyHtml}</tbody>
+                        ${tfootHtml}
+                    </table>
                 </div>
-                <div class="medal-grid">${podium}</div>`);
+            </div>`;
 
-            sections.push(`
-                <div class="section-header mt-3">
-                    <i class="material-symbols-outlined" style="color:${color}">table_chart</i>
-                    <span>Detalle Completo</span>
-                </div>
-                ${buildFullTable(data, alertas)}`);
-
-        } else if (layout === 'comparison_cards') {
-            const cards = data.map((item, i) => {
-                // Dimensión principal
-                let labelVal = item[dimKey];
-                if (!labelVal) {
-                    // Si no hay dimKey claro, buscar el primer string
-                    labelVal = Object.values(item).find(v => typeof v === 'string' && !/^\d+$/.test(v)) || `Opción ${i + 1}`;
-                }
-                const label = String(labelVal);
-
-                // Valor principal (Smart detection actualizado)
-                let total = parseFloat(item.total);
-                let totalKey = 'total';
-
-                if (isNaN(total)) {
-                    // Prioridad de detección de métricas
-                    const candidates = ['ventas', 'importe', 'monto', 'crecimiento_pct', 'crecimiento', 'variacion', 'pct', 'porcentaje', 'peso', 'kilos', 'cantidad'];
-                    const foundKey = candidates.find(k => item[k] !== undefined && !isNaN(parseFloat(item[k])));
-
-                    if (foundKey) {
-                        total = parseFloat(item[foundKey]);
-                        totalKey = foundKey;
-                    } else {
-                        // Fallback: primer número que no sea ID o fecha
-                        const pair = Object.entries(item).find(([k, v]) =>
-                            !isNaN(parseFloat(v)) && k !== dimKey &&
-                            !['id', 'anio', 'mes', 'year', 'month'].includes(k.toLowerCase())
-                        );
-                        if (pair) {
-                            total = parseFloat(pair[1]);
-                            totalKey = pair[0];
-                        } else {
-                            total = 0;
-                        }
-                    }
-                }
-
-                // Heurística de Rescate:
-                // Si la llave es 'total' pero el valor es pequeño (< 1000) y tenemos ventas grandes (> 10000), es %
-                if (totalKey === 'total' && Math.abs(total) < 1000) {
-                    const hasHugeSales = Object.values(item).some(v => typeof v === 'number' && Math.abs(v) > 10000);
-                    if (hasHugeSales) totalKey = 'pct';
-                }
-
-                // Extras (todo lo que no sea el label ni la métrica principal usada)
-                const extras = Object.entries(item)
-                    .filter(([k, v]) => k !== dimKey && k !== totalKey && k !== 'total')
-                    .map(([k, v]) => `
-                        <div class="comp-extra">
-                            <span>${humanizeKey(k)}</span>
-                            <span>${formatValue(k, v)}</span>
-                        </div>`)
-                    .join('');
-
-                return `<div class="comp-card" style="border-top:3px solid ${color}">
-                    <div class="comp-label">${label}</div>
-                    <div class="comp-value" style="color:${color}">
-                        ${formatValue(totalKey, total)}
-                    </div>
-                    ${extras}
+        // 6. Sugerencias de seguimiento + SQL Auditado colapsable
+        let sugHtml = '';
+        if (Array.isArray(res.preguntas_sugeridas) && res.preguntas_sugeridas.length > 0) {
+            const chips = res.preguntas_sugeridas.map(q =>
+                `<button class="qai-chip" onclick="setQuery('${escapeHtml(q).replace(/'/g, "\\'")}')">${escapeHtml(q)}</button>`
+            ).join('');
+            sugHtml = `
+                <div class="mt-2">
+                    <div class="text-muted fw-bold mb-2" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;">Profundizar análisis:</div>
+                    <div class="d-flex flex-wrap gap-2">${chips}</div>
                 </div>`;
-            }).join('');
-
-            sections.push(`
-                <div class="section-header">
-                    <i class="material-symbols-outlined text-info">compare_arrows</i>
-                    <span>Comparativa</span>${temporalBadge}
-                </div>
-                <div class="comp-grid">${cards}</div>`);
-
-        } else if (response.tipo_consulta === 'evolution' || response.tipo_consulta === 'kpi') {
-            const totalValue = data.reduce((s, i) => s + (parseFloat(i.total) || 0), 0);
-            sections.push(`
-                <div class="kpi-hero" style="border-left:4px solid ${color}">
-                    <div>
-                        <div class="kpi-label" style="color:${color}">Total Acumulado</div>
-                        <div class="kpi-value" style="color:${color}">S/. ${totalValue.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</div>
-                    </div>
-                    ${temporalBadge}
-                </div>`);
         }
 
-        if (layout !== 'comparison_cards') {
-            const chartId = 'chart-' + Date.now();
-            const chartTitle = layout === 'medal_ranking' ? 'Gráfico de Ranking'
-                : response.tipo_consulta === 'evolution' ? 'Evolución Temporal'
-                    : 'Distribución de Resultados';
-
-            sections.push(`
-                <div class="chart-section">
-                    <div class="section-header">
-                        <i class="material-symbols-outlined" style="color:${color}">${icon}</i>
-                        <span>${chartTitle}</span>
-                        ${layout !== 'medal_ranking' ? temporalBadge : ''}
-                    </div>
-                    <div class="chart-box"><canvas id="${chartId}"></canvas></div>
-                </div>`);
-
-            if (layout !== 'medal_ranking') {
-                sections.push(`
-                    <div class="section-header mt-3">
-                        <i class="material-symbols-outlined" style="color:${color}">table_chart</i>
-                        <span>Detalle Completo</span>
-                    </div>
-                    ${buildFullTable(data, alertas)}`);
-            }
-
-            $resultsPanel.html(`<div class="results-wrapper">${sections.join('')}</div>`);
-            setTimeout(() => initChart(chartId, response, color), 100);
-        } else {
-            $resultsPanel.html(`<div class="results-wrapper">${sections.join('')}</div>`);
+        let sqlAuditHtml = '';
+        if (res.sql_generado) {
+            sqlAuditHtml = `
+                <details class="qai-sql-details">
+                    <summary><i class="material-symbols-outlined align-middle" style="font-size:14px">terminal</i> Ver consulta SQL auditada (${escapeHtml(res.provider || 'IA')})</summary>
+                    <pre class="qai-sql-pre">${escapeHtml(res.sql_generado)}</pre>
+                </details>`;
         }
 
-        if (response.preguntas_sugeridas && response.preguntas_sugeridas.length > 0) {
-            const chips = response.preguntas_sugeridas
-                .map(q => `<button class="suggestion-chip query-shortcut" data-query="${q}">${q}</button>`)
-                .join('');
+        $resultsPanel.html(`
+            ${filtrosHtml}
+            ${kpiHtml}
+            ${insightHtml}
+            ${chartHtml}
+            ${tableHtml}
+            ${sugHtml}
+            ${sqlAuditHtml}
+        `);
 
-
-            $resultsPanel.append(`
-                <div class="suggestions-section">
-                <div class="suggestions-section">
-                    <div class="suggestions-label">
-                        <i class="material-symbols-outlined">auto_awesome</i> ¿Qué más quieres saber?
-                    </div>
-                    <div class="suggestions-chips">${chips}</div>
-                </div>`);
+        if (showChart) {
+            renderQuipuChart(chartCanvasId, res);
         }
     }
 
+    // ─── Renderizador Chart.js con Paleta Ejecutiva QUIPU ─────────────────────
+    function renderQuipuChart(canvasId, res) {
+        const el = document.getElementById(canvasId);
+        if (!el) return;
 
-    // ─── Smart Chart Renderer ─────────────────────────────────────────────────
-    function initChart(canvasId, response, color) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return;
+        if (activeChartInstance) {
+            activeChartInstance.destroy();
+            activeChartInstance = null;
+        }
 
-        // ── 1. Modo Arquitectura Híbrida (Haiku Config) ──
-        if (response.chart_config_ia) {
-            let config = response.chart_config_ia;
-            if (typeof config === 'string') config = JSON.parse(config);
+        const rawType = res.chart_type || 'bar';
+        const isHorizontal = rawType === 'bar_horizontal';
+        const isDoughnut = rawType === 'doughnut' || rawType === 'pie';
+        const chartJsType = isHorizontal ? 'bar' : (rawType === 'pie' ? 'doughnut' : rawType);
 
-            // Rehidratar funciones de callback
-            const moneyFormatter = (val) => 'S/. ' + parseFloat(val).toLocaleString('es-PE', { minimumFractionDigits: 2 });
-            const percentFormatter = (val) => parseFloat(val).toFixed(1) + '%';
+        const labels = (res.labels || []).slice(0, 20);
+        const rawDatasets = Array.isArray(res.datasets) && res.datasets.length > 0
+            ? res.datasets
+            : [{ label: res.value_col || 'Valor', data: res.values || [], color: '#0f172a' }];
 
-            const hydrate = (obj) => {
-                for (const k in obj) {
-                    if (typeof obj[k] === 'object' && obj[k] !== null) {
-                        hydrate(obj[k]);
-                    } else if (typeof obj[k] === 'string') {
-                        if (obj[k].includes('__CALLBACK_MONEY__')) {
-                            obj[k] = function (val) {
-                                // Chart.js pasa (value, index, values) en ticks
-                                // O (context) en tooltips
-                                if (typeof val === 'object' && val.parsed) return moneyFormatter(val.parsed.y || val.raw);
-                                return moneyFormatter(val);
-                            };
-                        } else if (obj[k].includes('__CALLBACK_PERCENT__')) {
-                            obj[k] = function (val) {
-                                if (typeof val === 'object' && val.parsed) return percentFormatter(val.parsed.y || val.raw);
-                                return percentFormatter(val);
-                            };
-                        }
-                    }
-                }
+        const datasets = rawDatasets.map((ds, idx) => {
+            const sliceData = (ds.data || []).slice(0, 20);
+            const baseColor = ds.color || QUIPU_PALETTE[idx % QUIPU_PALETTE.length];
+
+            if (isDoughnut) {
+                return {
+                    label: ds.label,
+                    data: sliceData,
+                    backgroundColor: QUIPU_PALETTE,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                };
+            }
+
+            if (chartJsType === 'line') {
+                return {
+                    label: ds.label,
+                    data: sliceData,
+                    borderColor: baseColor,
+                    backgroundColor: baseColor + '1A',
+                    borderWidth: 2.5,
+                    pointRadius: 3.5,
+                    pointBackgroundColor: baseColor,
+                    tension: 0.32,
+                    fill: idx === 0 && rawDatasets.length === 1
+                };
+            }
+
+            return {
+                label: ds.label,
+                data: sliceData,
+                backgroundColor: rawDatasets.length === 1 && !isHorizontal ? '#0f172a' : baseColor,
+                borderRadius: 5,
+                maxBarThickness: 34
             };
-            hydrate(config);
-
-            new Chart(ctx, config);
-            return;
-        }
-
-        // ── 2. Modo Fallback (Legacy Logic) ──
-        const data = response.data || [];
-        if (!data.length) return;
-
-        const dimKey = getDimensionKey(data[0]);
-        const baseColor = color || '#0d6efd';
-        const chartType = response.chart_type || inferChartType(response);
-
-        if (chartType === 'none') { ctx.parentElement.style.display = 'none'; return; }
-
-        const labels = data.map(item => {
-            const raw = item[dimKey];
-            if (typeof raw === 'string' && /^\d{4}-\d{2}$/.test(raw)) {
-                const [y, m] = raw.split('-');
-                return getMonthName(parseInt(m)) + ' ' + y;
-            }
-            return String(raw || '');
         });
 
-        const values = data.map(d => {
-            let val = parseFloat(d.total);
-            if (!isNaN(val)) return val;
-
-            // Detección inteligente de métrica para el gráfico
-            const candidates = ['ventas', 'ventas_total', 'importe', 'monto', 'crecimiento_pct', 'crecimiento', 'variacion', 'pct', 'porcentaje', 'peso', 'kilos', 'cantidad'];
-            const foundKey = candidates.find(k => d[k] !== undefined && !isNaN(parseFloat(d[k])));
-
-            if (foundKey) return parseFloat(d[foundKey]);
-
-            // Fallback: primer número disponible
-            const pair = Object.entries(d).find(([k, v]) =>
-                !isNaN(parseFloat(v)) && k !== dimKey &&
-                !['id', 'anio', 'mes', 'year', 'month'].includes(k.toLowerCase())
-            );
-            return pair ? parseFloat(pair[1]) : 0;
-        });
-
-        const PALETTE = [
-            '#0d6efd', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-            '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#84cc16'
-        ];
-        const multiColors = labels.map((_, i) => PALETTE[i % PALETTE.length]);
-        const multiAlpha = labels.map((_, i) => PALETTE[i % PALETTE.length] + 'cc');
-        const barColors = values.map((_, i) => {
-            const hex = Math.round((0.45 + (i / Math.max(values.length - 1, 1)) * 0.55) * 255).toString(16).padStart(2, '0');
-            return baseColor + hex;
-        });
-
-        let lineGradient = null;
-        if (chartType === 'line') {
-            const g = ctx.getContext('2d').createLinearGradient(0, 0, 0, 300);
-            g.addColorStop(0, baseColor + '55');
-            g.addColorStop(1, baseColor + '00');
-            lineGradient = g;
-        }
-
-        const tooltipLabel = (ctx) => {
-            // Detectar orientación del gráfico para saber qué eje tiene el valor
-            const isHorizontal = ctx.chart.config.type === 'bar' && ctx.chart.options.indexAxis === 'y';
-            // En gráficos verticales (línea/barra), el valor está en Y. En horizontales, en X.
-            // ctx.parsed.y puede ser 0, así que cuidado con falsy values.
-            let val = isHorizontal ? ctx.parsed.x : ctx.parsed.y;
-
-            // Si por alguna razón es undefined, intentamos el fallback
-            if (val === undefined || val === null) val = ctx.raw;
-
-            const v = parseFloat(val);
-            return ' ' + (color === '#10b981' ? '+' : '') + // Si es verde (crecimiento), poner +
-                (v < 100 ? v.toFixed(1) + '%' : // heurística simple: si es pequeño en gráfico, asumimos % o cantidad
-                    'S/. ' + v.toLocaleString('es-PE', { minimumFractionDigits: 2 }));
-        };
-        const tooltipLabelCircular = (ctx) => {
-            const v = parseFloat(ctx.parsed ?? 0);
-            return ' S/. ' + v.toLocaleString('es-PE', { minimumFractionDigits: 2 });
-        };
-
-        const configs = {
-            line: {
-                type: 'line',
-                data: { labels, datasets: [{ label: 'Total (S/.)', data: values, backgroundColor: lineGradient, borderColor: baseColor, borderWidth: 2.5, fill: true, tension: 0.4, pointBackgroundColor: baseColor, pointRadius: 4, pointHoverRadius: 7 }] },
-                options: { responsive: true, maintainAspectRatio: false, animation: { duration: 700, easing: 'easeOutQuart' }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabel } } }, scales: { x: { grid: { display: false }, ticks: tickStyle() }, y: { beginAtZero: true, grid: gridStyle(), ticks: { ...tickStyle(), callback: compactMoney } } } }
-            },
-            bar: {
-                type: 'bar',
-                data: { labels, datasets: [{ label: 'Total (S/.)', data: values, backgroundColor: barColors, borderRadius: 8, borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, animation: { duration: 600, easing: 'easeOutBounce' }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabel } } }, scales: { x: { grid: { display: false }, ticks: { ...tickStyle(), maxRotation: 35 } }, y: { beginAtZero: true, grid: gridStyle(), ticks: { ...tickStyle(), callback: compactMoney } } } }
-            },
-            bar_horizontal: {
-                type: 'bar',
-                data: { labels, datasets: [{ label: 'Total (S/.)', data: values, backgroundColor: barColors, borderRadius: 6, borderWidth: 0 }] },
-                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 600, easing: 'easeOutQuart' }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabel } } }, scales: { x: { beginAtZero: true, grid: gridStyle(), ticks: { ...tickStyle(), callback: compactMoney } }, y: { grid: { display: false }, ticks: { ...tickStyle(), font: { size: 10 } } } } }
-            },
-            doughnut: {
-                type: 'doughnut',
-                data: { labels, datasets: [{ data: values, backgroundColor: multiAlpha, borderColor: multiColors, borderWidth: 2, hoverOffset: 8 }] },
-                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', animation: { duration: 700, animateRotate: true }, plugins: { legend: { display: true, position: 'right', labels: { color: '#475569', font: { size: 11 }, padding: 12, boxWidth: 14 } }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabelCircular } } } }
-            },
-            pie: {
-                type: 'pie',
-                data: { labels, datasets: [{ data: values, backgroundColor: multiAlpha, borderColor: '#fff', borderWidth: 3, hoverOffset: 10 }] },
-                options: { responsive: true, maintainAspectRatio: false, animation: { duration: 700, animateRotate: true }, plugins: { legend: { display: true, position: 'right', labels: { color: '#475569', font: { size: 11 }, padding: 12, boxWidth: 14 } }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabelCircular } } } }
-            },
-            radar: {
-                type: 'radar',
-                data: { labels, datasets: [{ label: 'Total (S/.)', data: values, backgroundColor: baseColor + '33', borderColor: baseColor, borderWidth: 2, pointBackgroundColor: baseColor, pointRadius: 4 }] },
-                options: { responsive: true, maintainAspectRatio: false, animation: { duration: 700 }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle(), callbacks: { label: tooltipLabel } } }, scales: { r: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: compactMoney }, pointLabels: { color: '#475569', font: { size: 10 } } } } }
+        activeChartInstance = new Chart(el, {
+            type: chartJsType,
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: isHorizontal ? 'y' : 'x',
+                plugins: {
+                    legend: {
+                        display: datasets.length > 1 || isDoughnut,
+                        position: 'top',
+                        labels: { font: { family: 'Inter', size: 11, weight: '600' }, boxWidth: 12 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f3d179',
+                        bodyColor: '#f8fafc',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function (ctx) {
+                                const v = Number(ctx.raw || 0);
+                                const lbl = ctx.dataset.label || '';
+                                const prefix = /S\/|Venta|Margen|Costo|Gasto/i.test(lbl) ? 'S/ ' : '';
+                                return `${lbl}: ${prefix}${v.toLocaleString('es-PE', { maximumFractionDigits: 2 })}`;
+                            }
+                        }
+                    }
+                },
+                scales: isDoughnut ? {} : {
+                    x: {
+                        grid: { display: isHorizontal, color: '#f1f5f9' },
+                        ticks: { font: { family: 'Inter', size: 10.5 }, maxRotation: 35 }
+                    },
+                    y: {
+                        grid: { display: !isHorizontal, color: '#f1f5f9' },
+                        ticks: {
+                            font: { family: 'Inter', size: 10.5 },
+                            callback: function (val) {
+                                if (isHorizontal) return this.getLabelForValue(val);
+                                const num = Number(val);
+                                if (Math.abs(num) >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+                                if (Math.abs(num) >= 1000) return (num / 1000).toFixed(0) + 'k';
+                                return num;
+                            }
+                        }
+                    }
+                }
             }
-        };
-
-        const heights = { bar_horizontal: Math.max(220, labels.length * 32), doughnut: 300, pie: 300, radar: 300 };
-        if (heights[chartType]) ctx.parentElement.style.height = heights[chartType] + 'px';
-
-        const cfg = configs[chartType] || configs.bar;
-
-        // Drill-down: clic en barra/segmento
-        cfg.options.onClick = (event, elements) => {
-            if (!elements.length) return;
-            const idx = elements[0].index;
-            const label = labels[idx];
-            if (!label) return;
-
-            const tip = document.createElement('div');
-            tip.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#6366f1;color:#fff;padding:.4rem 1rem;border-radius:999px;font-size:.78rem;z-index:9999;pointer-events:none';
-            tip.textContent = `🔍 Explorando: ${label}`;
-            document.body.appendChild(tip);
-            setTimeout(() => tip.remove(), 2000);
-
-            window.drillDown(label, dimKey, response);
-        };
-        cfg.options.plugins = cfg.options.plugins || {};
-        cfg.options.plugins.tooltip = {
-            ...(cfg.options.plugins.tooltip || {}),
-            callbacks: {
-                ...(cfg.options.plugins.tooltip?.callbacks || {}),
-                afterLabel: () => '👆 Clic para ver detalle'
-            }
-        };
-
-        new Chart(ctx, cfg);
+        });
     }
 
-    function inferChartType(response) {
-        const tipo = response.tipo_consulta || '';
-        const data = response.data || [];
-        if (tipo === 'evolution') return 'line';
-        if (tipo === 'kpi' && data.length === 1) return 'none';
-        if (tipo === 'distribution') return 'doughnut';
-        if (tipo === 'ranking' || tipo === 'aggregate') return data.length > 8 ? 'bar_horizontal' : 'bar';
-        if (tipo === 'compare') return data.length <= 5 ? 'doughnut' : 'bar';
-        return 'bar';
-    }
+    // ─── Exportar a Excel/CSV (incluye fila TOTAL verificada) ─────────────────
+    $btnExport.on('click', function () {
+        if (!currentResponse || !Array.isArray(currentResponse.data) || !currentResponse.data.length) return;
+        const rows = currentResponse.data;
+        const totals = currentResponse.totals || {};
+        const metaMap = currentResponse.columns_meta || {};
+        const cols = Object.keys(rows[0]);
 
-    function tooltipStyle() { return { backgroundColor: '#1e293b', titleColor: '#94a3b8', bodyColor: '#f1f5f9', padding: 12, cornerRadius: 8 }; }
-    function tickStyle() { return { color: '#64748b', font: { size: 11 } }; }
-    function gridStyle() { return { color: 'rgba(0,0,0,0.05)' }; }
-    function compactMoney(v) {
-        if (v >= 1_000_000) return 'S/. ' + (v / 1_000_000).toFixed(1) + 'M';
-        if (v >= 1_000) return 'S/. ' + (v / 1_000).toFixed(0) + 'k';
-        return 'S/. ' + v;
-    }
-
-    // ─── Export CSV ───────────────────────────────────────────────────────────
-    function exportToCSV(data) {
-        if (!data || !data.data || !data.data.length) return;
-        const keys = Object.keys(data.data[0]);
-        let csv = '\uFEFF' + keys.map(humanizeKey).join(';') + '\n';
-        data.data.forEach(item => {
-            csv += keys.map(k => {
-                const v = item[k];
+        let csv = '\uFEFF' + cols.map(c => getColLabel(c, metaMap)).join(';') + '\n';
+        rows.forEach(r => {
+            csv += cols.map(c => {
+                const v = r[c];
+                if (c === 'mes' && MESES[parseInt(v, 10)]) return MESES[parseInt(v, 10)];
                 return (v === null || v === undefined) ? '' : String(v).replace(/;/g, ',');
             }).join(';') + '\n';
         });
+
+        if (rows.length > 1 && Object.keys(totals).length > 0) {
+            csv += cols.map((c, idx) => {
+                if (idx === 0) return 'TOTAL';
+                return totals[c] !== undefined ? String(totals[c]) : '';
+            }).join(';') + '\n';
+        }
+
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `analisis_ventas_${Date.now()}.csv`;
+        link.download = `quipu_gerencia_${Date.now()}.csv`;
         link.click();
-    }
+    });
 
-    // ─── Drill-Down ───────────────────────────────────────────────────────────
-    window.drillDown = function (label, dimKey, prevResponse) {
-        if (!label) return;
-
-        const fieldMap = {
-            'razon_social': { es: 'cliente', filtro: `WHERE razon_social = '${label}'` },
-            'nombre_cliente': { es: 'cliente', filtro: `WHERE nombre_cliente = '${label}'` },
-            'cliente_nombre': { es: 'cliente', filtro: `WHERE cliente_nombre = '${label}'` },
-            'cliente': { es: 'cliente', filtro: `WHERE cliente = '${label}'` },
-            'descripcion': { es: 'producto', filtro: `WHERE descripcion = '${label}'` },
-            'producto_nombre': { es: 'producto', filtro: `WHERE producto_nombre = '${label}'` },
-            'producto': { es: 'producto', filtro: `WHERE producto = '${label}'` },
-            'area_venta': { es: 'área de venta', filtro: `WHERE area_venta = '${label}'` },
-            'nombre_area': { es: 'área de venta', filtro: `WHERE nombre_area = '${label}'` },
-            'jefe_venta_nombre': { es: 'jefe de venta', filtro: `WHERE jefe_venta_nombre = '${label}'` },
-            'jefe_venta': { es: 'jefe de venta', filtro: `WHERE jefe_venta = '${label}'` },
-            'tipo_cliente': { es: 'tipo de cliente', filtro: `WHERE tipo_cliente = '${label}'` },
-            'canal_venta': { es: 'canal', filtro: `WHERE canal_venta = '${label}'` },
-            'subfamilia_nombre': { es: 'subfamilia', filtro: `WHERE subfamilia_nombre = '${label}'` },
-            'subfamilia': { es: 'subfamilia', filtro: `WHERE subfamilia = '${label}'` },
+    $btnExportPdf.on('click', function () {
+        if (!currentResponse) return;
+        const element = document.getElementById('results-panel');
+        const opt = {
+            margin: 0.35,
+            filename: `quipu_reporte_ia_${Date.now()}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, backgroundColor: '#f8fafc' },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
         };
+        $btnExportPdf.prop('disabled', true);
+        html2pdf().set(opt).from(element).save().then(() => {
+            $btnExportPdf.prop('disabled', false);
+        });
+    });
 
-        const field = fieldMap[dimKey];
-        let query;
-        if (field) {
-            query = `Muestra el detalle completo solo del ${field.es} "${label}": ` +
-                `¿cuánto vendió en total, cuántos kilos, cuántas órdenes y cuál fue su ticket promedio? ` +
-                `Filtra EXACTAMENTE por ${dimKey} = '${label}'. ` +
-                `Desglósalo por productos y muestra el total general al final.`;
-        } else {
-            query = `Dame el detalle específico de "${label}". ` +
-                `Filtra los datos SOLO para "${label}" (no hagas un ranking general). ` +
-                `Muestra ventas por producto, kilos y órdenes.`;
-        }
-        sendMessage(query);
-    };
+    // ─── Nueva Conversación / Historial / Sincronizar ─────────────────────────
+    const $ncModal = $('#modal-confirmar-nueva');
+    $(document).on('click', '#btn-nueva-conversacion', () => $ncModal.addClass('show'));
+    $(document).on('click', '#btn-nc-cancelar', () => $ncModal.removeClass('show'));
+    $ncModal.on('click', function (e) { if (e.target === this) $ncModal.removeClass('show'); });
 
-    // ─── Historial de Sesiones ────────────────────────────────────────────────
-    window.loadSessions = function () {
-        $.post(window.baseUrl + '/ajax-listar-sesiones-chat',
-            { _token: $('meta[name="csrf-token"]').attr('content') },
-            function (res) {
-                if (!res.sesiones || !res.sesiones.length) {
-                    appendChatMessage('assistant', 'No tienes conversaciones guardadas aún.');
-                    return;
+    $(document).on('click', '#btn-nc-confirmar', function () {
+        $ncModal.removeClass('show');
+        currentSessionId = null;
+        currentResponse = null;
+        $chatMessages.empty();
+        $btnExport.prop('disabled', true);
+        $btnExportPdf.prop('disabled', true);
+        appendChatMessage('assistant', 'Nueva sesión iniciada. ¿Qué indicador de ventas o márgenes revisamos?');
+        loadAlertas();
+    });
+
+    $(document).on('click', '#btn-sync-ai-view', function () {
+        const $btn = $(this);
+        $btn.prop('disabled', true);
+        $('#qai-sync-label').text('Sincronizando vista oficial...');
+        $.post((window.baseUrl || '') + '/ajax-sincronizar-asistente-ventas', { _token: csrfToken() })
+            .done(function (res) {
+                if (res && res.success) {
+                    $('#qai-sync-label').text('Datos al: ' + (res.max_fecha || 'Actualizado'));
+                    appendChatMessage('assistant', '✅ Vista oficial <b>mv_quipu_ventas_gerencia</b> sincronizada con las últimas operaciones.');
                 }
-                let html = '<div style="display:flex;flex-direction:column;gap:.4rem;max-width:90%">';
-                res.sesiones.forEach(s => {
-                    html += `<div class="suggestion-chip" style="text-align:left;border-radius:8px;padding:.5rem .9rem;cursor:pointer"
-                        onclick="window.loadSession(${s.id})">
-                        <div style="font-size:.75rem;font-weight:600">${s.titulo}</div>
-                        <div style="font-size:.68rem;color:#94a3b8">${s.created_at} · ${s.total_mensajes} mensajes</div>
-                    </div>`;
-                });
-                html += '</div>';
-                appendChatMessage('assistant', '📂 Selecciona una conversación para cargarla:');
-                $chatMessages.append(`<div class="chat-message" style="padding-left:2.5rem">${html}</div>`);
-                $chatMessages.scrollTop($chatMessages[0].scrollHeight);
+            })
+            .fail(function () {
+                $('#qai-sync-label').text('Error al sincronizar');
+            })
+            .always(function () {
+                $btn.prop('disabled', false);
+            });
+    });
+
+    $(document).on('click', '#btn-load-history', function () {
+        $.post((window.baseUrl || '') + '/ajax-listar-sesiones-chat', { _token: csrfToken() }, function (res) {
+            if (!res.sesiones || !res.sesiones.length) {
+                appendChatMessage('assistant', 'Aún no tienes sesiones guardadas en tu historial.');
+                return;
             }
-        );
-    };
+            let html = '<div class="d-flex flex-column gap-1 mt-1">';
+            res.sesiones.forEach(s => {
+                html += `<div class="alert-card" onclick="window.loadSession(${s.id})">
+                    <div class="alert-card-title">${escapeHtml(s.titulo)}</div>
+                    <div class="alert-card-detail">${escapeHtml(s.created_at)} &middot; ${s.total_mensajes} mensajes</div>
+                </div>`;
+            });
+            html += '</div>';
+            appendChatMessage('assistant', '📂 Selecciona una conversación anterior para restaurarla:' + html);
+        });
+    });
 
     window.loadSession = function (sessionId) {
-        $.post(window.baseUrl + '/ajax-cargar-sesion-chat',
-            { session_id: sessionId, _token: $('meta[name="csrf-token"]').attr('content') },
-            function (res) {
-                $chatMessages.html('');
-                currentSessionId = res.session_id;
-                let lastRd = null;
+        $.post((window.baseUrl || '') + '/ajax-cargar-sesion-chat', {
+            session_id: sessionId,
+            _token: csrfToken()
+        }, function (res) {
+            $chatMessages.empty();
+            currentSessionId = res.session_id;
+            let lastValid = null;
 
-                res.mensajes.forEach(m => {
-                    if (m.role === 'assistant') {
-                        let rd = m.response_data || {};
-                        // Inject metadata
-                        rd.message_id = m.id;
-                        rd.feedback = m.feedback;
-
-                        appendChatMessage('assistant', m.content, rd);
-                        if (m.response_data) lastRd = rd;
-                    } else {
-                        appendChatMessage('user', m.content);
-                    }
-                });
-
-                if (lastRd) {
-                    currentChartData = lastRd;
-                    renderResults(lastRd);
-                    $btnExport.prop('disabled', false);
+            (res.mensajes || []).forEach(m => {
+                if (m.role === 'assistant') {
+                    const rd = m.response_data || {};
+                    rd.message_id = m.id;
+                    rd.feedback = m.feedback;
+                    appendChatMessage('assistant', m.content, rd);
+                    if (Array.isArray(rd.data) && rd.data.length > 0) lastValid = rd;
+                } else {
+                    appendChatMessage('user', escapeHtml(m.content));
                 }
+            });
 
-                appendChatMessage('assistant',
-                    `✅ Conversación restaurada — <strong>haz clic en cualquier respuesta</strong> para ver su gráfico.`);
+            if (lastValid) {
+                currentResponse = lastValid;
+                renderResults(lastValid);
+                $btnExport.prop('disabled', false);
+                $btnExportPdf.prop('disabled', false);
             }
-        );
+        });
     };
 
-    $(document).on('click', '#btn-load-history', function () { window.loadSessions(); });
-
-    // ─── Cargar Filtros disponibles ───────────────────────────────────────────
+    // ─── Carga inicial de Filtros y Alertas Ejecutivas ────────────────────────
     function loadFiltros() {
-        $.post(window.baseUrl + '/ajax-filtros-chat',
-            { _token: $('meta[name="csrf-token"]').attr('content') },
-            function (res) {
-                const $anio = $('#filtro-anio');
-                const $empresa = $('#filtro-empresa');
+        $.post((window.baseUrl || '') + '/ajax-filtros-chat', { _token: csrfToken() }, function (res) {
+            const $anio = $('#filtro-anio');
+            const $emp = $('#filtro-empresa');
+            const $tc = $('#filtro-tipo-cliente');
 
-                // Sin pre-selección: empieza en "Todos los años"
-                (res.anios || []).forEach(a => {
-                    $anio.append(`<option value="${a}">📅 ${a}</option>`);
-                });
-                (res.empresas || []).forEach(e => {
-                    $empresa.append(`<option value="${e}">🏢 ${e}</option>`);
-                });
-                // Badge: solo actualizar tras selección manual del usuario
+            (res.anios || []).forEach(a => {
+                $anio.append(`<option value="${a}">📅 Año: ${a}</option>`);
+            });
+            (res.empresas || []).forEach(e => {
+                $emp.append(`<option value="${escapeHtml(e)}">🏢 ${escapeHtml(e)}</option>`);
+            });
+            (res.tipos_cliente || []).forEach(t => {
+                if (t !== 'TERCERO') {
+                    $tc.append(`<option value="${escapeHtml(t)}">🤝 Cliente: ${escapeHtml(t)}</option>`);
+                }
+            });
+
+            if (res.max_fecha) {
+                $('#qai-sync-label').text(`Datos al ${res.max_fecha} · Sync diario 06:45 AM`);
+                $('#qai-data-freshness').text(`Corte BD: ${res.max_fecha}`);
             }
-        );
+        });
     }
 
-    // ─── Alertas Proactivas ───────────────────────────────────────────────────
     function loadAlertas() {
-        $.post(window.baseUrl + '/ajax-alertas-chat',
-            { _token: $('meta[name="csrf-token"]').attr('content') },
-            function (res) {
-                if (!res.alertas || !res.alertas.length) return;
-
-                let html = '<div style="display:flex;flex-direction:column;gap:.35rem;max-width:95%">';
-                res.alertas.forEach(a => {
-                    const tipoCls = a.tipo === 'alerta' ? 'alerta' : (a.tipo === 'positiva' ? 'positiva' : '');
-                    const safeQuery = (a.query || '').replace(/'/g, "\\'");
-                    html += `<div class="alert-card ${tipoCls}" onclick="window.sendMessage('${safeQuery}')">
-                        <div>
-                            <div class="alert-card-title">${a.titulo}</div>
-                            <div class="alert-card-detail">${a.detalle} · <em>Clic para analizar</em></div>
-                        </div>
-                    </div>`;
-                });
-                html += '</div>';
-
-                appendChatMessage('assistant', '👋 ¡Hola! Aquí algunos datos destacados de hoy para comenzar:');
-                $chatMessages.append(`<div class="chat-message" style="padding-left:2.5rem">${html}</div>`);
-                $chatMessages.scrollTop($chatMessages[0].scrollHeight);
-            }
-        );
+        $.post((window.baseUrl || '') + '/ajax-alertas-chat', { _token: csrfToken() }, function (res) {
+            if (!res.alertas || !res.alertas.length) return;
+            let html = '<div class="d-flex flex-column gap-2 mt-2">';
+            res.alertas.forEach(a => {
+                const q = escapeHtml(a.query || '').replace(/'/g, "\\'");
+                html += `<div class="alert-card ${a.tipo === 'positiva' ? 'positiva' : ''}" onclick="window.setQuery('${q}')">
+                    <div class="alert-card-title">${escapeHtml(a.titulo)}</div>
+                    <div class="alert-card-detail">${escapeHtml(a.detalle)}</div>
+                </div>`;
+            });
+            html += '</div>';
+            appendChatMessage('assistant', 'Resumen rápido verificado al corte de hoy (clic para desglosar):' + html);
+        });
     }
 
-    // ─── Inicialización ───────────────────────────────────────────────────────
     loadFiltros();
     loadAlertas();
 });

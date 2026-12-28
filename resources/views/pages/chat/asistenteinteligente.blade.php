@@ -1,1080 +1,781 @@
 @extends('layouts.app')
-@section('title', 'Asistente Analítico de Ventas')
+@section('title', 'QUIPU - Asistente Gerencial IA')
 @section('breadcrumb')
-
 @endsection
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/reporte.css?v=' . $version) }}">
     <style>
-        /* ═══════════════════════════════════════════════════════════════
-                                           PALETA PROFESIONAL — Slate Dark + Indigo Accent
-                                           ═══════════════════════════════════════════════════════════════ */
         :root {
-            --chat-bg: #0f1117;
-            --chat-surface: #1a1d2e;
-            --chat-border: rgba(255, 255, 255, 0.07);
-            --chat-accent: #6366f1;
-            --chat-accent2: #818cf8;
-            --chat-text: #e2e8f0;
-            --chat-muted: #64748b;
-            --chat-bubble-ai: #1e2235;
-            --chat-bubble-u: #4f46e5;
-            --res-bg: #f8fafc;
-            --res-surface: #ffffff;
-            --res-border: #e2e8f0;
-            --res-text: #1e293b;
-            --res-muted: #64748b;
-            --accent: #6366f1;
+            --qai-navy-950: #09101f;
+            --qai-navy-900: #0f172a;
+            --qai-navy-800: #162238;
+            --qai-gold: #d4af37;
+            --qai-gold-light: #f3d179;
+            --qai-emerald: #059669;
+            --qai-border-dark: rgba(212, 175, 55, 0.18);
+            --qai-surface: #f8fafc;
+            --qai-card: #ffffff;
+            --qai-border: #e2e8f0;
+            --qai-text: #0f172a;
+            --qai-muted: #64748b;
         }
 
-        /* ── Layout principal ─────────────────────────────────────────── */
-        .chat-shell {
+        .qai-shell {
             display: flex;
-            height: calc(100vh - 140px);
-            min-height: 560px;
+            height: calc(100vh - 128px);
+            min-height: 600px;
             border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, .18);
+            border: 1px solid var(--qai-border);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+            background: var(--qai-card);
         }
 
-        /* ── Panel izquierdo (chat) ───────────────────────────────────── */
-        .chat-panel {
-            width: 42%;
-            flex-shrink: 0;
+        /* ═══ PANEL IZQUIERDO: CONVERSACIÓN ═══ */
+        .qai-chat-panel {
+            width: 39%;
+            min-width: 350px;
+            max-width: 500px;
             display: flex;
             flex-direction: column;
-            background: var(--chat-bg);
-            border-right: 1px solid var(--chat-border);
+            background: linear-gradient(180deg, #0b1222 0%, #0f172a 100%);
+            border-right: 1px solid var(--qai-border-dark);
+            color: #e2e8f0;
         }
 
-        /* Header del chat */
-        .chat-header {
-            padding: 1rem 1.25rem;
-            background: linear-gradient(135deg, #1a1d2e 0%, #0f1117 100%);
-            border-bottom: 1px solid var(--chat-border);
+        .qai-chat-header {
+            padding: 14px 18px;
+            background: rgba(9, 16, 31, 0.72);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-shrink: 0;
+            gap: 10px;
         }
 
-        .chat-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--chat-accent), #a78bfa);
+        .qai-logo-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1.5px solid var(--qai-gold);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 20px rgba(99, 102, 241, .4);
             flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.22);
         }
 
-        .chat-avatar i {
-            color: #fff;
-            font-size: 1.3rem;
+        .qai-logo-badge img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
         }
 
-        .chat-title {
+        .qai-title {
+            font-family: 'Outfit', sans-serif;
             font-weight: 700;
-            font-size: .95rem;
-            color: var(--chat-text);
-            line-height: 1.2;
+            font-size: 0.96rem;
+            color: #ffffff;
+            letter-spacing: 0.04em;
+            line-height: 1.15;
         }
 
-        .chat-subtitle {
-            font-size: .72rem;
-            color: var(--chat-muted);
-            display: flex;
-            align-items: center;
-            gap: .3rem;
-        }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #10b981;
-            box-shadow: 0 0 8px rgba(16, 185, 129, .8);
-            animation: pulse-dot 2s infinite;
-        }
-
-        @keyframes pulse-dot {
-
-            0%,
-            100% {
-                opacity: 1
-            }
-
-            50% {
-                opacity: .4
-            }
-        }
-
-        .btn-header {
-            background: rgba(255, 255, 255, .06);
-            border: 1px solid var(--chat-border);
-            color: var(--chat-muted);
-            border-radius: 8px;
-            padding: .35rem .75rem;
-            font-size: .75rem;
-            cursor: pointer;
-            transition: all .2s;
-            display: flex;
-            align-items: center;
-            gap: .3rem;
-        }
-
-        .btn-header:hover {
-            background: rgba(99, 102, 241, .2);
-            border-color: var(--chat-accent);
-            color: var(--chat-accent2);
-        }
-
-        .btn-header i {
-            font-size: .9rem;
-        }
-
-        /* Área de mensajes */
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: .75rem;
-            scroll-behavior: smooth;
-        }
-
-        .chat-messages::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .chat-messages::-webkit-scrollbar-thumb {
-            background: rgba(99, 102, 241, .3);
-            border-radius: 4px;
-        }
-
-        .chat-messages::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        /* Burbujas */
-        .chat-message {
-            display: flex;
-            align-items: flex-end;
-            gap: .5rem;
-        }
-
-        .chat-message.user {
-            flex-direction: row-reverse;
-        }
-
-        .msg-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .msg-avatar.ai {
-            background: linear-gradient(135deg, var(--chat-accent), #a78bfa);
-        }
-
-        .msg-avatar.user {
-            background: #374151;
-        }
-
-        .msg-avatar i {
-            color: #fff;
-            font-size: .85rem;
-        }
-
-        .msg-bubble {
-            max-width: 78%;
-            padding: .65rem 1rem;
-            border-radius: 14px;
-            font-size: .84rem;
-            line-height: 1.55;
-            word-break: break-word;
-        }
-
-        .msg-bubble.ai {
-            background: var(--chat-bubble-ai);
-            color: var(--chat-text);
-            border-bottom-left-radius: 4px;
-            border: 1px solid var(--chat-border);
-        }
-
-        .msg-bubble.user {
-            background: var(--chat-bubble-u);
-            color: #fff;
-            border-bottom-right-radius: 4px;
-        }
-
-        /* Burbuja clickeable del historial */
-        .msg-bubble[data-rid]:hover {
-            border-color: #6366f1 !important;
-            box-shadow: 0 0 0 2px rgba(99, 102, 241, .15);
-            transition: box-shadow .15s, border-color .15s;
-        }
-
-        .msg-view-hint {
-            display: inline-flex;
-            align-items: center;
-            margin-left: .4rem;
-            color: #6366f1;
-            opacity: .7;
-            transition: opacity .15s;
-        }
-
-        .msg-bubble[data-rid]:hover .msg-view-hint {
-            opacity: 1;
-        }
-
-        /* Feedback Buttons */
-        .feedback-actions {
-            display: flex;
-            gap: 4px;
-            padding-bottom: 2px;
-            opacity: 0.4;
-            transition: opacity .2s;
-            flex-shrink: 0;
-            align-self: flex-end;
-        }
-
-        .chat-message:hover .feedback-actions {
-            opacity: 1;
-        }
-
-        .btn-feedback {
-            background: none;
-            border: none;
-            padding: 2px;
-            cursor: pointer;
+        .qai-subtitle {
+            font-size: 0.71rem;
             color: #94a3b8;
             display: flex;
             align-items: center;
-            justify-content: center;
-            border-radius: 4px;
-            transition: all .15s;
+            gap: 6px;
+            margin-top: 2px;
         }
 
-        .btn-feedback:hover {
-            color: #f8fafc;
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        .btn-feedback.active-up {
-            color: #10b981;
-            opacity: 1;
-        }
-
-        .btn-feedback.active-down {
-            color: #ef4444;
-            opacity: 1;
-        }
-
-        .btn-feedback i {
-            font-size: 1rem;
-        }
-
-        /* Typing dots */
-        .typing-dots {
-            display: flex;
-            gap: 5px;
-            align-items: center;
-            padding: .5rem .25rem;
-        }
-
-        .typing-dots span {
+        .qai-dot {
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background: var(--chat-accent2);
-            animation: tdot 1.3s infinite;
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
         }
 
-        .typing-dots span:nth-child(2) {
-            animation-delay: .2s;
-        }
-
-        .typing-dots span:nth-child(3) {
-            animation-delay: .4s;
-        }
-
-        @keyframes tdot {
-
-            0%,
-            60%,
-            100% {
-                transform: translateY(0);
-                opacity: .4
-            }
-
-            30% {
-                transform: translateY(-6px);
-                opacity: 1
-            }
-        }
-
-        /* Input area */
-        .chat-input-area {
-            padding: 1rem 1.25rem;
-            background: var(--chat-surface);
-            border-top: 1px solid var(--chat-border);
-            flex-shrink: 0;
-        }
-
-        /* Quick chips */
-        .quick-chips {
-            display: flex;
-            gap: .4rem;
-            overflow-x: auto;
-            padding-bottom: .6rem;
-            scrollbar-width: none;
-        }
-
-        .quick-chips::-webkit-scrollbar {
-            display: none;
-        }
-
-        .quick-chip {
-            background: rgba(99, 102, 241, .1);
-            border: 1px solid rgba(99, 102, 241, .25);
-            color: var(--chat-accent2);
-            border-radius: 999px;
-            padding: .25rem .75rem;
-            font-size: .72rem;
-            white-space: nowrap;
+        .qai-hdr-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             cursor: pointer;
-            transition: all .15s;
-            flex-shrink: 0;
+            transition: all 0.18s ease;
         }
 
-        .quick-chip:hover {
-            background: var(--chat-accent);
-            border-color: var(--chat-accent);
-            color: #fff;
+        .qai-hdr-btn:hover {
+            background: rgba(212, 175, 55, 0.18);
+            border-color: var(--qai-gold);
+            color: var(--qai-gold-light);
         }
 
-        /* Input box */
-        .input-row {
-            display: flex;
-            gap: .5rem;
+        .qai-hdr-btn i {
+            font-size: 15px;
         }
 
-        .chat-input-field {
+        /* Mensajes */
+        .qai-messages {
             flex: 1;
-            background: rgba(255, 255, 255, .05);
-            border: 1.5px solid rgba(99, 102, 241, .3);
-            border-radius: 10px;
-            color: var(--chat-text);
-            padding: .6rem 1rem;
-            font-size: .875rem;
-            outline: none;
-            transition: all .2s;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
         }
 
-        .chat-input-field::placeholder {
-            color: var(--chat-muted);
+        .qai-msg {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            position: relative;
         }
 
-        .chat-input-field:focus {
-            border-color: var(--chat-accent);
-            background: rgba(99, 102, 241, .08);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, .15);
+        .qai-msg.user {
+            flex-direction: row-reverse;
         }
 
-        .btn-send {
-            background: linear-gradient(135deg, var(--chat-accent), #4f46e5);
-            border: none;
-            border-radius: 10px;
-            color: #fff;
-            padding: .6rem 1.1rem;
-            cursor: pointer;
-            transition: all .2s;
+        .qai-msg-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
+            font-size: 15px;
         }
 
-        .btn-send:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 16px rgba(99, 102, 241, .4);
+        .qai-msg-avatar.ai {
+            background: rgba(212, 175, 55, 0.16);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            color: var(--qai-gold-light);
         }
 
-        .btn-send:disabled {
-            opacity: .5;
-            transform: none;
+        .qai-msg-avatar.user {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
         }
 
-        .btn-send i {
-            font-size: 1.1rem;
-        }
-
-        .input-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: .5rem;
-        }
-
-        .input-footer-text {
-            font-size: .68rem;
-            color: var(--chat-muted);
-        }
-
-        .input-footer-link {
-            font-size: .68rem;
-            color: var(--chat-accent2);
-            cursor: pointer;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: .2rem;
-        }
-
-        .input-footer-link:hover {
-            color: #fff;
-        }
-
-        .input-footer-link i {
-            font-size: .8rem;
-        }
-
-        /* ── Panel derecho (resultados) ───────────────────────────────── */
-        .results-panel-wrap {
-            flex: 1;
+        .qai-bubble-wrap {
+            max-width: 84%;
             display: flex;
             flex-direction: column;
-            background: var(--res-bg);
-            overflow: hidden;
+            gap: 4px;
         }
 
-        .results-header {
-            padding: .875rem 1.25rem;
-            background: var(--res-surface);
-            border-bottom: 1px solid var(--res-border);
+        .qai-bubble {
+            padding: 10px 13px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .qai-bubble.ai {
+            background: #162238;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            color: #e2e8f0;
+            border-top-left-radius: 3px;
+        }
+
+        .qai-bubble.ai[data-rid]:hover {
+            border-color: var(--qai-gold);
+        }
+
+        .qai-bubble.ai.is-selected {
+            border-color: var(--qai-gold);
+            box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
+        }
+
+        .qai-bubble.user {
+            background: linear-gradient(135deg, #c99e2c 0%, #b5891c 100%);
+            color: #09101f;
+            font-weight: 600;
+            border-top-right-radius: 3px;
+        }
+
+        .qai-bubble ul {
+            padding-left: 1.1rem;
+            margin: 0.35rem 0 0;
+        }
+
+        .qai-view-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 6px;
+            font-size: 0.69rem;
+            font-weight: 600;
+            color: var(--qai-gold-light);
+            opacity: 0.9;
+        }
+
+        .qai-feedback {
+            display: flex;
+            gap: 6px;
+            padding-left: 2px;
+        }
+
+        .btn-feedback {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            padding: 2px 4px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: color 0.15s;
+        }
+
+        .btn-feedback i { font-size: 14px; }
+        .btn-feedback:hover { color: #cbd5e1; }
+        .btn-feedback.active-up { color: #10b981; }
+        .btn-feedback.active-down { color: #ef4444; }
+
+        /* Alertas proactivas */
+        .alert-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-left: 3px solid var(--qai-gold);
+            border-radius: 10px;
+            padding: 9px 12px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .alert-card:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--qai-gold);
+        }
+
+        .alert-card.positiva { border-left-color: #10b981; }
+        .alert-card-title { font-size: 0.78rem; font-weight: 700; color: #f8fafc; }
+        .alert-card-detail { font-size: 0.71rem; color: #94a3b8; margin-top: 2px; }
+
+        /* Barra de filtros fijos */
+        .qai-filter-bar {
+            padding: 8px 14px;
+            background: rgba(9, 16, 31, 0.65);
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .qai-filter-select {
+            background: #162238;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 7px;
+            color: #e2e8f0;
+            font-size: 0.72rem;
+            padding: 4px 8px;
+            outline: none;
+            max-width: 155px;
+        }
+
+        .qai-filter-select:focus {
+            border-color: var(--qai-gold);
+        }
+
+        /* Input */
+        .qai-input-wrap {
+            padding: 12px 14px;
+            background: #09101f;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+        }
+
+        .qai-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .qai-input {
+            flex: 1;
+            background: #162238;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            padding: 10px 13px;
+            color: #ffffff;
+            font-size: 0.83rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .qai-input::placeholder { color: #64748b; }
+        .qai-input:focus { border-color: var(--qai-gold); }
+
+        .qai-send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #d4af37 0%, #b58d24 100%);
+            color: #09101f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.15s;
             flex-shrink: 0;
         }
 
-        .results-title {
-            font-weight: 700;
-            font-size: .9rem;
-            color: var(--res-text);
+        .qai-send-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+        .qai-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .qai-input-meta {
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: .5rem;
+            margin-top: 7px;
+            font-size: 0.69rem;
+            color: #64748b;
         }
 
-        .results-title i {
-            color: var(--accent);
-            font-size: 1.1rem;
-        }
-
-        .btn-export {
-            background: transparent;
-            border: 1.5px solid #10b981;
-            color: #10b981;
-            border-radius: 8px;
-            padding: .35rem .9rem;
-            font-size: .75rem;
+        .qai-input-meta a {
+            color: var(--qai-gold-light);
+            text-decoration: none;
             cursor: pointer;
-            transition: all .2s;
+        }
+
+        /* Autocomplete */
+        .qai-autocomplete {
+            position: absolute;
+            bottom: 100%;
+            left: 14px;
+            right: 14px;
+            background: #162238;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 10px;
+            margin-bottom: 4px;
+            max-height: 190px;
+            overflow-y: auto;
+            z-index: 50;
+            box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .qai-ac-item {
+            padding: 7px 12px;
+            font-size: 0.76rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .qai-ac-item:hover { background: rgba(212, 175, 55, 0.16); }
+        .qai-ac-type { font-size: 0.65rem; text-transform: uppercase; color: var(--qai-gold-light); font-weight: 700; }
+
+        /* Typing dots */
+        .typing-dots { display: inline-flex; gap: 4px; padding: 3px 2px; }
+        .typing-dots span {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--qai-gold-light);
+            animation: qaiBounce 1.2s infinite ease-in-out;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes qaiBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ═══ PANEL DERECHO: RESULTADOS AUDITADOS ═══ */
+        .qai-results-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--qai-surface);
+            overflow: hidden;
+        }
+
+        .qai-results-header {
+            padding: 12px 20px;
+            background: #ffffff;
+            border-bottom: 1px solid var(--qai-border);
             display: flex;
             align-items: center;
-            gap: .3rem;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        .btn-export:hover {
-            background: #10b981;
-            color: #fff;
+        .qai-results-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: var(--qai-text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        .btn-export:disabled {
-            opacity: .4;
+        .qai-btn-export {
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: all 0.18s;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        .qai-btn-export.excel {
+            border-color: #059669;
+            color: #059669;
+        }
+        .qai-btn-export.excel:hover:not(:disabled) {
+            background: #059669;
+            color: #ffffff;
+        }
+
+        .qai-btn-export.pdf {
+            border-color: #0f172a;
+            color: #0f172a;
+        }
+        .qai-btn-export.pdf:hover:not(:disabled) {
+            background: #0f172a;
+            color: var(--qai-gold-light);
+        }
+
+        .qai-btn-export:disabled {
+            opacity: 0.38;
             cursor: not-allowed;
-        }
-
-        .btn-export i {
-            font-size: .9rem;
         }
 
         #results-panel {
             flex: 1;
             overflow-y: auto;
-            padding: 1.25rem;
-            scroll-behavior: smooth;
+            padding: 18px 22px;
         }
 
-        #results-panel::-webkit-scrollbar {
-            width: 5px;
-        }
-
-        #results-panel::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-
-        .results-footer {
-            padding: .5rem 1.25rem;
-            background: var(--res-surface);
-            border-top: 1px solid var(--res-border);
-            font-size: .72rem;
-            color: var(--res-muted);
+        /* Cintilla de filtros aplicados */
+        .qai-applied-bar {
             display: flex;
             align-items: center;
-            gap: .4rem;
-            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
         }
 
-        .results-footer i {
-            font-size: .9rem;
-            color: var(--accent);
+        .qai-filter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #0f172a;
+            color: var(--qai-gold-light);
+            font-size: 0.71rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
         }
 
-        /* ── Welcome state (compacto) ─────────────────────────────────── */
-        .welcome-state {
+        /* KPI Strip Ejecutivo (Ambos Márgenes + Venta Neta + Sacos) */
+        .qai-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .qai-kpi-box {
+            background: #ffffff;
+            border: 1px solid var(--qai-border);
+            border-top: 3px solid var(--kpi-color, #0f172a);
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+
+        .qai-kpi-lbl {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .qai-kpi-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .qai-kpi-pct {
+            font-size: 0.71rem;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(5, 150, 105, 0.12);
+            color: #047857;
+        }
+
+        /* Insight Card */
+        .qai-insight-card {
+            background: linear-gradient(135deg, #0f172a 0%, #172542 100%);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 12px;
+            padding: 13px 16px;
+            color: #f8fafc;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+        }
+
+        .qai-insight-card i {
+            color: var(--qai-gold-light);
+            font-size: 20px;
+            margin-top: 1px;
+        }
+
+        .qai-insight-kicker {
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--qai-gold-light);
+        }
+
+        .qai-insight-headline {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        /* Gráfico */
+        .qai-chart-card {
+            background: #ffffff;
+            border: 1px solid var(--qai-border);
+            border-radius: 12px;
+            padding: 15px 18px;
+            margin-bottom: 14px;
+        }
+
+        .qai-chart-box {
+            height: 280px;
+            position: relative;
+        }
+
+        /* Tabla Ejecutiva con Total Verificado */
+        .qai-table-card {
+            background: #ffffff;
+            border: 1px solid var(--qai-border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .qai-table-scroll {
+            max-height: 410px;
+            overflow: auto;
+        }
+
+        .qai-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.78rem;
+        }
+
+        .qai-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            font-weight: 700;
+            font-size: 0.69rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 10px 12px;
+            border-bottom: 2px solid var(--qai-gold) !important;
+            white-space: nowrap;
+        }
+
+        .qai-table tbody td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .qai-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+
+        .qai-table tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background: #0f172a !important;
+            color: var(--qai-gold-light) !important;
+            font-weight: 700;
+            padding: 10px 12px;
+            border-top: 2px solid var(--qai-gold) !important;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Sugerencias y Auditoría SQL */
+        .qai-chip {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 5px 13px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #0f172a;
+            cursor: pointer;
+            transition: all 0.16s;
+        }
+
+        .qai-chip:hover {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: var(--qai-gold-light);
+        }
+
+        .qai-sql-details {
+            margin-top: 12px;
+            font-size: 0.73rem;
+            color: #64748b;
+        }
+
+        .qai-sql-details summary {
+            cursor: pointer;
+            font-weight: 600;
+            user-select: none;
+        }
+
+        .qai-sql-pre {
+            margin-top: 6px;
+            padding: 10px 12px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        /* Welcome */
+        .qai-welcome {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100%;
+            min-height: 100%;
             text-align: center;
-            padding: 2rem;
+            padding: 24px;
         }
 
-        .welcome-icon {
-            width: 72px;
-            height: 72px;
-            border-radius: 20px;
-            background: linear-gradient(135deg, rgba(99, 102, 241, .12), rgba(99, 102, 241, .06));
-            border: 1.5px solid rgba(99, 102, 241, .2);
+        .qai-welcome-emblem {
+            width: 68px;
+            height: 68px;
+            border-radius: 18px;
+            background: #ffffff;
+            border: 2px solid var(--qai-gold);
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 1.25rem;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
         }
 
-        .welcome-icon i {
-            font-size: 2.2rem;
-            color: var(--accent);
+        .qai-welcome-emblem img {
+            width: 46px;
+            height: 46px;
+            object-fit: contain;
         }
 
-        .welcome-title {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: var(--res-text);
-            margin-bottom: .4rem;
-        }
-
-        .welcome-sub {
-            font-size: .83rem;
-            color: var(--res-muted);
-            margin-bottom: 1.5rem;
-            max-width: 340px;
-        }
-
-        .welcome-examples {
+        .qai-examples-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: .6rem;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-width: 540px;
             width: 100%;
-            max-width: 440px;
+            margin-top: 18px;
         }
 
-        .welcome-ex {
-            background: var(--res-surface);
-            border: 1.5px solid var(--res-border);
-            border-radius: 10px;
-            padding: .65rem .9rem;
+        .qai-ex-card {
+            background: #ffffff;
+            border: 1px solid var(--qai-border);
+            border-radius: 11px;
+            padding: 11px 14px;
             text-align: left;
             cursor: pointer;
-            transition: all .2s;
+            transition: all 0.18s;
         }
 
-        .welcome-ex:hover {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, .08);
+        .qai-ex-card:hover {
+            border-color: var(--qai-gold);
             transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
         }
 
-        .welcome-ex-cat {
-            font-size: .65rem;
+        .qai-ex-cat {
+            font-size: 0.65rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .05em;
-            color: var(--accent);
-            margin-bottom: .2rem;
+            letter-spacing: 0.08em;
+            color: #b58d24;
+            margin-bottom: 3px;
         }
 
-        .welcome-ex-text {
-            font-size: .78rem;
-            color: var(--res-text);
-            font-weight: 500;
+        .qai-ex-txt {
+            font-size: 0.79rem;
+            font-weight: 600;
+            color: #0f172a;
             line-height: 1.35;
         }
 
-        /* ── Results components ───────────────────────────────────────── */
-        .results-wrapper {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .section-header {
-            display: flex;
-            align-items: center;
-            gap: .5rem;
-            font-weight: 700;
-            font-size: .82rem;
-            color: #334155;
-            margin-bottom: .5rem;
-        }
-
-        .section-header i {
-            font-size: 1rem;
-        }
-
-        /* Insight */
-        .insight-card {
-            display: flex;
-            align-items: flex-start;
-            gap: .875rem;
-            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
-            border-left: 3px solid #22c55e;
-            border-radius: 10px;
-            padding: .875rem 1.1rem;
-        }
-
-        .insight-icon {
-            color: #16a34a;
-            font-size: 1.4rem;
-            flex-shrink: 0;
-        }
-
-        .insight-label {
-            font-weight: 700;
-            font-size: .68rem;
-            text-transform: uppercase;
-            color: #15803d;
-            margin-bottom: .15rem;
-        }
-
-        .insight-text {
-            font-size: .82rem;
-            color: #1e293b;
-            line-height: 1.5;
-        }
-
-        /* KPI hero */
-        .kpi-hero {
-            background: #fff;
-            border-radius: 12px;
-            padding: 1.1rem 1.4rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
-        }
-
-        .kpi-label {
-            font-size: .68rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            margin-bottom: .2rem;
-        }
-
-        .kpi-value {
-            font-size: 1.9rem;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        /* Temporal badge */
-        .temporal-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: .2rem;
-            font-size: .72rem;
-            font-weight: 700;
-            padding: .2rem .65rem;
-            border-radius: 999px;
-        }
-
-        .temporal-badge.up {
-            background: #dcfce7;
-            color: #15803d;
-        }
-
-        .temporal-badge.down {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
-        .temporal-badge i {
-            font-size: .85rem;
-        }
-
-        /* Medal */
-        .medal-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: .65rem;
-        }
-
-        @media(max-width:768px) {
-            .medal-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .medal-card {
-            border: 2px solid;
-            border-radius: 12px;
-            padding: .875rem;
-            text-align: center;
-            transition: transform .2s;
-        }
-
-        .medal-card:hover {
-            transform: translateY(-3px);
-        }
-
-        .medal-emoji {
-            font-size: 1.8rem;
-            margin-bottom: .3rem;
-        }
-
-        .medal-name {
-            font-weight: 700;
-            font-size: .78rem;
-            color: #1e293b;
-            margin-bottom: .3rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .medal-value {
-            font-weight: 800;
-            font-size: .95rem;
-            color: #0f172a;
-            margin-bottom: .4rem;
-        }
-
-        .medal-extra {
-            display: flex;
-            justify-content: space-between;
-            font-size: .68rem;
+        .qai-results-footer {
+            padding: 8px 20px;
+            background: #ffffff;
+            border-top: 1px solid var(--qai-border);
+            font-size: 0.72rem;
             color: #64748b;
-            padding: .12rem 0;
-            border-top: 1px solid rgba(0, 0, 0, .06);
-            margin-top: .2rem;
-        }
-
-        /* Comparison */
-        .comp-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-            gap: .65rem;
-        }
-
-        .comp-card {
-            background: #fff;
-            border-radius: 10px;
-            padding: .875rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
-        }
-
-        .comp-label {
-            font-size: .76rem;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: .3rem;
-        }
-
-        .comp-value {
-            font-size: 1.15rem;
-            font-weight: 800;
-            margin-bottom: .4rem;
-        }
-
-        .comp-extra {
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            font-size: .68rem;
-            color: #64748b;
-            padding: .12rem 0;
-            border-top: 1px solid #f1f5f9;
-            margin-top: .15rem;
-        }
-
-        /* Chart */
-        .chart-section {
-            background: #fff;
-            border-radius: 12px;
-            padding: 1.1rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
-        }
-
-        .chart-box {
-            height: 270px;
-        }
-
-        /* Table */
-        .table-wrapper {
-            background: #fff;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
-        }
-
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: .79rem;
-        }
-
-        .table-header-row th {
-            background: #f8fafc;
-            border-bottom: 2px solid #e2e8f0;
-            position: sticky;
-            top: 0;
-            z-index: 1;
-        }
-
-        .data-row td {
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-        }
-
-        .data-row:last-child td {
-            border-bottom: none;
-        }
-
-        .data-row:hover td {
-            background: #f8fafc;
-        }
-
-        .row-alt td {
-            background: #fafafa;
-        }
-
-        .row-danger td {
-            background: #fff1f2 !important;
-        }
-
-        .row-warning td {
-            background: #fffbeb !important;
-        }
-
-        /* Suggestions */
-        .suggestions-section {
-            margin-top: .25rem;
-            padding-top: .875rem;
-            border-top: 1px solid #e2e8f0;
-        }
-
-        .suggestions-label {
-            display: flex;
-            align-items: center;
-            gap: .3rem;
-            font-size: .68rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #94a3b8;
-            margin-bottom: .5rem;
-        }
-
-        .suggestions-chips {
-            display: flex;
             flex-wrap: wrap;
-            gap: .4rem;
+            gap: 8px;
         }
 
-        .suggestion-chip {
-            background: #fff;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 999px;
-            padding: .25rem .8rem;
-            font-size: .75rem;
-            color: #334155;
-            cursor: pointer;
-            transition: all .15s;
-        }
-
-        .suggestion-chip:hover {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fff;
-        }
-
-        /* Empty state */
-        .empty-state {
-            text-align: center;
-            padding: 2.5rem 1rem;
-            color: #94a3b8;
-        }
-
-        .empty-state i {
-            font-size: 2.5rem;
-            display: block;
-            margin-bottom: .6rem;
-        }
-
-        .empty-state p {
-            font-size: .85rem;
-            margin: 0;
-        }
-
-        /* Btn surprise */
-        .btn-surprise {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            border: none;
-            border-radius: 8px;
-            color: #fff;
-            padding: .35rem .85rem;
-            font-size: .75rem;
-            cursor: pointer;
-            transition: all .2s;
-            display: flex;
-            align-items: center;
-            gap: .3rem;
-        }
-
-        .btn-surprise:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 12px rgba(245, 158, 11, .4);
-        }
-
-        .btn-surprise i {
-            font-size: .9rem;
-        }
-
-        /* ── Barra de Filtros Fijos ───────────────────────────────────────── */
-        .filter-bar {
-            background: var(--chat-bg);
-            border-bottom: 1px solid var(--chat-border);
-            padding: .45rem .9rem;
-        }
-
-        .filter-bar-inner {
-            display: flex;
-            align-items: center;
-            gap: .6rem;
-            flex-wrap: wrap;
-        }
-
-        .filter-bar-icon {
-            font-size: 1rem;
-            color: #6366f1;
-        }
-
-        .filter-bar-label {
-            font-size: .72rem;
-            font-weight: 600;
-            color: var(--chat-text-muted);
-            white-space: nowrap;
-        }
-
-        .filter-select {
-            background: var(--chat-bubble-ai);
-            border: 1px solid var(--chat-border);
-            border-radius: 8px;
-            color: var(--chat-text);
-            font-size: .73rem;
-            padding: .25rem .5rem;
-            cursor: pointer;
-            outline: none;
-            transition: border-color .15s;
-            max-width: 200px;
-        }
-
-        .filter-select:focus {
-            border-color: #6366f1;
-        }
-
-        .filter-badge {
-            background: #6366f1;
-            color: #fff;
-            font-size: .63rem;
-            font-weight: 700;
-            border-radius: 999px;
-            padding: .12rem .5rem;
-            align-self: center;
-            flex-shrink: 0;
-            white-space: nowrap;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: .6;
-            }
-        }
-
-        /* ── Alertas Proactivas ───────────────────────────────────────────── */
-        .alert-card {
-            display: flex;
-            align-items: flex-start;
-            gap: .7rem;
-            background: var(--chat-bubble-ai);
-            border: 1px solid var(--chat-border);
-            border-left: 3px solid #6366f1;
-            border-radius: 10px;
-            padding: .6rem .9rem;
-            cursor: pointer;
-            transition: border-color .15s, box-shadow .15s;
-            margin-bottom: .4rem;
-        }
-
-        .alert-card:hover {
-            border-color: #818cf8;
-            box-shadow: 0 2px 10px rgba(99, 102, 241, .15);
-        }
-
-        .alert-card.alerta {
-            border-left-color: #f59e0b;
-        }
-
-        .alert-card.positiva {
-            border-left-color: #10b981;
-        }
-
-        .alert-card-title {
-            font-size: .78rem;
-            font-weight: 600;
-            color: var(--chat-text);
-        }
-
-        .alert-card-detail {
-            font-size: .7rem;
-            color: var(--chat-text-muted);
-            margin-top: .1rem;
-        }
-
-
-        /* ── Modal Nueva Conversación ─────────────────────────────────────── */
+        /* Modal confirmación nueva conversación */
         .nc-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, .55);
+            background: rgba(9, 16, 31, 0.6);
             backdrop-filter: blur(5px);
             display: flex;
             align-items: center;
@@ -1082,315 +783,294 @@
             z-index: 99999;
             opacity: 0;
             pointer-events: none;
-            transition: opacity .2s ease;
+            transition: opacity 0.2s ease;
         }
-
-        .nc-backdrop.show {
-            opacity: 1;
-            pointer-events: all;
-        }
-
+        .nc-backdrop.show { opacity: 1; pointer-events: all; }
         .nc-card {
-            background: #1a1d2e;
-            border: 1px solid rgba(99, 102, 241, .4);
-            border-radius: 20px;
-            padding: 2rem 2rem 1.6rem;
+            background: #0f172a;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            border-radius: 18px;
+            padding: 26px;
             max-width: 360px;
             width: 90%;
-            box-shadow: 0 30px 70px rgba(0, 0, 0, .55);
-            transform: scale(.9) translateY(16px);
-            transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
             text-align: center;
+            color: #f8fafc;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
         }
 
-        .nc-backdrop.show .nc-card {
-            transform: scale(1) translateY(0);
-        }
-
-        .nc-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background: rgba(99, 102, 241, .15);
-            border: 1px solid rgba(99, 102, 241, .3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 1rem;
-            font-size: 1.6rem;
-        }
-
-        .nc-title {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: #f1f5f9;
-            margin-bottom: .4rem;
-        }
-
-        .nc-sub {
-            font-size: .78rem;
-            color: #94a3b8;
-            line-height: 1.55;
-            margin-bottom: 1.6rem;
-        }
-
-        .nc-btns {
-            display: flex;
-            gap: .75rem;
-        }
-
-        .nc-btn-cancel {
-            flex: 1;
-            padding: .65rem 0;
-            background: rgba(255, 255, 255, .06);
-            border: 1px solid rgba(255, 255, 255, .1);
-            border-radius: 12px;
-            color: #94a3b8;
-            font-size: .82rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background .15s, color .15s;
-        }
-
-        .nc-btn-cancel:hover {
-            background: rgba(255, 255, 255, .11);
-            color: #e2e8f0;
-        }
-
-        .nc-btn-confirm {
-            flex: 1;
-            padding: .65rem 0;
-            background: linear-gradient(135deg, #6366f1, #818cf8);
-            border: none;
-            border-radius: 12px;
-            color: #fff;
-            font-size: .82rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: opacity .15s, transform .1s;
-        }
-
-        .nc-btn-confirm:hover {
-            opacity: .88;
-        }
-
-        .nc-btn-confirm:active {
-            transform: scale(.97);
+        @media (max-width: 992px) {
+            .qai-shell { flex-direction: column; height: auto; }
+            .qai-chat-panel { width: 100%; max-width: 100%; height: 520px; }
+            .qai-examples-grid { grid-template-columns: 1fr; }
         }
     </style>
 @endpush
 
 @section('content')
-    <div class="chat-shell">
-
-        {{-- ══════════════ PANEL IZQUIERDO: CHAT ══════════════ --}}
-        <div class="chat-panel">
-
-            {{-- Header --}}
-            <div class="chat-header">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="chat-avatar">
-                        <i class="material-symbols-outlined">smart_toy</i>
+    <div class="qai-shell">
+        {{-- ══════════════ PANEL IZQUIERDO: CHAT GERENCIAL ══════════════ --}}
+        <div class="qai-chat-panel">
+            <div class="qai-chat-header">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="qai-logo-badge">
+                        <img src="{{ asset('assets/images/quipu/logo.png?v=' . $version) }}" alt="QUIPU">
                     </div>
                     <div>
-                        <div class="chat-title">Asistente Analítico</div>
-                        <div class="chat-subtitle">
-                            <span class="status-dot"></span> En línea · Induamerica
+                        <div class="qai-title">QUIPU IA &middot; Ventas y Márgenes</div>
+                        <div class="qai-subtitle">
+                            <span class="qai-dot"></span>
+                            <span id="qai-sync-label">Fuente oficial conciliada (Sync 06:45 AM)</span>
                         </div>
                     </div>
                 </div>
-                <div class="d-flex gap-2 align-items-center">
-                    <button class="btn-header" id="btn-nueva-conversacion" title="Nueva conversación">
+                <div class="d-flex gap-1 align-items-center">
+                    <button class="qai-hdr-btn" id="btn-nueva-conversacion" title="Nueva conversación">
                         <i class="material-symbols-outlined">add_comment</i> Nueva
                     </button>
-                    <button class="btn-header" id="btn-load-history">
-                        <i class="material-symbols-outlined">history</i> Historial
+                    <button class="qai-hdr-btn" id="btn-load-history" title="Historial de consultas">
+                        <i class="material-symbols-outlined">history</i>
                     </button>
-                    <button class="btn-header" data-bs-toggle="modal" data-bs-target="#modalDataGuide">
-                        <i class="material-symbols-outlined">database</i> Datos
+                    <button class="qai-hdr-btn" id="btn-sync-ai-view" title="Sincronizar datos ahora">
+                        <i class="material-symbols-outlined">sync</i>
+                    </button>
+                    <button class="qai-hdr-btn" data-bs-toggle="modal" data-bs-target="#modalDataGuide" title="Diccionario Gerencial">
+                        <i class="material-symbols-outlined">database</i>
                     </button>
                 </div>
             </div>
 
-            {{-- Mensajes --}}
-            <div class="chat-messages" id="chat-messages">
-                <div class="chat-message">
-                    <div class="msg-avatar ai"><i class="material-symbols-outlined">smart_toy</i></div>
-                    <div class="msg-bubble ai">
-                        ¡Hola! Soy tu asistente analítico de ventas de <strong>Induamerica</strong>.<br>
-                        <span style="color:#818cf8;font-size:.8rem;">Puedo analizar rankings, tendencias, comparativas y
-                            más. ¿Qué deseas explorar?</span>
+            <div class="qai-messages" id="chat-messages">
+                <div class="qai-msg">
+                    <div class="qai-msg-avatar ai"><i class="material-symbols-outlined" style="font-size:16px">auto_awesome</i></div>
+                    <div class="qai-bubble-wrap">
+                        <div class="qai-bubble ai">
+                            Bienvenido al <b>Asistente Gerencial QUIPU</b>.<br>
+                            Consulto directamente el modelo oficial de tus <b>16 reportes de Ventas, Costos y Márgenes</b>, mostrando siempre <b>Margen Op.</b> y <b>Margen D.Gasto</b> verificados.
+                        </div>
                     </div>
                 </div>
             </div>
 
             {{-- Barra de Filtros Fijos --}}
-            <div class="filter-bar" id="filter-bar">
-                <div class="filter-bar-inner">
-                    <i class="material-symbols-outlined filter-bar-icon">tune</i>
-                    <span class="filter-bar-label">Filtros:</span>
-                    <select id="filtro-anio" class="filter-select">
-                        <option value="todos">📅 Todos los años</option>
-                    </select>
-                    <select id="filtro-empresa" class="filter-select">
-                        <option value="todas">🏢 Todas las empresas</option>
-                    </select>
-                    <span id="filter-active-badge" class="filter-badge d-none">Activos</span>
-                </div>
+            <div class="qai-filter-bar" id="filter-bar">
+                <i class="material-symbols-outlined" style="font-size:16px;color:#d4af37">tune</i>
+                <select id="filtro-anio" class="qai-filter-select" title="Filtrar año fijo">
+                    <option value="todos">📅 Año: Automático</option>
+                </select>
+                <select id="filtro-tipo-cliente" class="qai-filter-select" title="Tipo de cliente">
+                    <option value="TERCERO" selected>🤝 Cliente: TERCERO</option>
+                    <option value="todos">🌐 Todos los clientes</option>
+                </select>
+                <select id="filtro-empresa" class="qai-filter-select" title="Empresa">
+                    <option value="todas">🏢 Todas las empresas</option>
+                </select>
             </div>
 
             {{-- Input --}}
-            <div class="chat-input-area">
-                <div class="input-row">
-                    <input type="text" id="chat-input" class="chat-input-field"
-                        placeholder="Hazme una pregunta sobre ventas..." autocomplete="off">
-                    <button class="btn-send" id="btn-send">
+            <div class="qai-input-wrap">
+                <div id="autocomplete-list" class="qai-autocomplete d-none"></div>
+                <div class="qai-input-row">
+                    <input type="text" id="chat-input" class="qai-input"
+                        placeholder="Pregunta por ventas, marcas, márgenes, jefes de venta, clientes..." autocomplete="off">
+                    <button class="qai-send-btn" id="btn-send" title="Enviar consulta">
                         <i class="material-symbols-outlined">send</i>
                     </button>
                 </div>
-                <div class="input-footer">
-                    <span class="input-footer-text">Claude 3.5 Sonnet · Hybrid SQL Engine</span>
-                    <a class="input-footer-link" data-bs-toggle="modal" data-bs-target="#modalDataGuide">
-                        <i class="material-symbols-outlined">help_outline</i> Ver campos disponibles
-                    </a>
+                <div class="qai-input-meta">
+                    <span>Motor en 2 Etapas (Cero Alucinaciones) &middot; 16 Reportes Conciliados</span>
+                    <a data-bs-toggle="modal" data-bs-target="#modalDataGuide">Ver métricas disponibles</a>
                 </div>
             </div>
         </div>
 
-        {{-- ══════════════ PANEL DERECHO: RESULTADOS ══════════════ --}}
-        <div class="results-panel-wrap">
-
-            {{-- Header resultados --}}
-            <div class="results-header">
-                <div class="results-title">
-                    <i class="material-symbols-outlined">bar_chart</i>
-                    Panel de Resultados
+        {{-- ══════════════ PANEL DERECHO: ANÁLISIS EJECUTIVO ══════════════ --}}
+        <div class="qai-results-wrap">
+            <div class="qai-results-header">
+                <div class="qai-results-title">
+                    <i class="material-symbols-outlined" style="color:#b58d24">monitoring</i>
+                    <span id="qai-report-title">Panel de Análisis Gerencial</span>
                 </div>
                 <div class="d-flex gap-2">
-                    <button class="btn-export" id="btn-export-pdf" disabled style="background:#ef4444;border-color:#ef4444">
-                        <i class="material-symbols-outlined">picture_as_pdf</i> PDF
+                    <button class="qai-btn-export pdf" id="btn-export-pdf" disabled>
+                        <i class="material-symbols-outlined" style="font-size:16px">picture_as_pdf</i> PDF
                     </button>
-                    <button class="btn-export" id="btn-export" disabled>
-                        <i class="material-symbols-outlined">download</i> CSV
+                    <button class="qai-btn-export excel" id="btn-export" disabled>
+                        <i class="material-symbols-outlined" style="font-size:16px">download</i> EXCEL / CSV
                     </button>
                 </div>
             </div>
 
-            {{-- Área de resultados --}}
             <div id="results-panel">
-                <div class="welcome-state">
-                    <div class="welcome-icon">
-                        <i class="material-symbols-outlined">analytics</i>
+                <div class="qai-welcome">
+                    <div class="qai-welcome-emblem">
+                        <img src="{{ asset('assets/images/quipu/logo.png?v=' . $version) }}" alt="QUIPU">
                     </div>
-                    <div class="welcome-title">Bienvenido al Asistente de Ventas</div>
-                    <div class="welcome-sub">Escribe una pregunta en el chat o selecciona un ejemplo para comenzar.</div>
+                    <h5 class="fw-bold mb-1" style="color:#0f172a;font-family:'Outfit',sans-serif;">Inteligencia Comercial y Rentabilidad</h5>
+                    <p class="text-muted mb-0" style="font-size:0.84rem;max-width:440px;">
+                        Cifras conciliadas con tus reportes oficiales de Margen Acumulado, Resumen Margen, Marcas, Clientes, Jefes de Venta y Pacas.
+                    </p>
 
-                    <div class="welcome-examples">
-                        <div class="welcome-ex" onclick="setQuery('Top 10 clientes por importe este año')">
-                            <div class="welcome-ex-cat">🏆 Rankings</div>
-                            <div class="welcome-ex-text">Top 10 clientes por importe este año</div>
+                    <div class="qai-examples-grid">
+                        <div class="qai-ex-card" onclick="setQuery('Resumen mensual de ventas y ambos márgenes este año')">
+                            <div class="qai-ex-cat">📅 Resumen Margen</div>
+                            <div class="qai-ex-txt">Resumen mensual de ventas, Margen Op. y Margen D.Gasto este año</div>
                         </div>
-                        <div class="welcome-ex" onclick="setQuery('Evolución de ventas mensuales los últimos 12 meses')">
-                            <div class="welcome-ex-cat">📈 Tendencias</div>
-                            <div class="welcome-ex-text">Evolución mensual últimos 12 meses</div>
+                        <div class="qai-ex-card" onclick="setQuery('Top 10 marcas por Venta Neta y ambos márgenes este año')">
+                            <div class="qai-ex-cat">🏷️ Margen por Marca</div>
+                            <div class="qai-ex-txt">Top 10 marcas por Venta Neta, Margen Op. y Margen D.Gasto</div>
                         </div>
-                        <div class="welcome-ex"
-                            onclick="setQuery('¿Cómo se distribuyen las ventas por área de venta este año?')">
-                            <div class="welcome-ex-cat">🍩 Distribución</div>
-                            <div class="welcome-ex-text">Distribución por área de venta</div>
+                        <div class="qai-ex-card" onclick="setQuery('Ranking de Jefes de Venta por Venta Neta y ambos márgenes este año')">
+                            <div class="qai-ex-cat">👔 Jefes de Venta</div>
+                            <div class="qai-ex-txt">Ranking de Jefes de Venta con ambos márgenes y volumen 50kg</div>
                         </div>
-                        <div class="welcome-ex"
-                            onclick="setQuery('Comparar ventas de DISTRIBUIDORAS vs MERCADOS MAYORISTAS en 2025')">
-                            <div class="welcome-ex-cat">⚖️ Comparativas</div>
-                            <div class="welcome-ex-text">Distribuidoras vs Mayoristas 2025</div>
+                        <div class="qai-ex-card" onclick="setQuery('Comparar mercado MODERNO vs TRADICIONAL en ventas y márgenes este año')">
+                            <div class="qai-ex-cat">⚖️ Marca Mercado</div>
+                            <div class="qai-ex-txt">Comparativa Mercado Moderno vs Tradicional con márgenes</div>
+                        </div>
+                        <div class="qai-ex-card" onclick="setQuery('Top 10 clientes con mayor Margen D.Gasto este año')">
+                            <div class="qai-ex-cat">🏆 Clientes Rentables</div>
+                            <div class="qai-ex-txt">Top 10 clientes con mayor Margen Después de Gastos</div>
+                        </div>
+                        <div class="qai-ex-card" onclick="setQuery('Ventas y márgenes de Pacas y Cáscaras por producto este año')">
+                            <div class="qai-ex-cat">🌾 Pacas y Cascarilla</div>
+                            <div class="qai-ex-txt">Rentabilidad de Pacas y Cáscaras desglosada por producto</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Footer --}}
-            <div class="results-footer">
-                <i class="material-symbols-outlined">verified_user</i>
-                Resultados filtrados: <strong>Productos Terminados</strong> · excluye órdenes <strong>Anuladas</strong>
+            <div class="qai-results-footer">
+                <div>
+                    <i class="material-symbols-outlined align-middle" style="font-size:15px;color:#059669">verified</i>
+                    Regla por defecto: <strong>Cliente TERCERO</strong> &middot; <strong>Producto Terminado</strong> (incluye ambos márgenes: <strong>Margen Op.</strong> y <strong>Margen D.Gasto</strong>).
+                </div>
+                <div id="qai-data-freshness" class="fw-semibold"></div>
             </div>
         </div>
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
 
-    {{-- ══════════════ MODAL GUÍA DE DATOS ══════════════ --}}
+    {{-- MODAL MANUAL DE USO Y DICCIONARIO OFICIAL DE LA VISTA --}}
     <div class="modal fade" id="modalDataGuide" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header border-0" style="background:linear-gradient(135deg,#4f46e5,#6366f1)">
-                    <h5 class="modal-title fw-bold text-white">
-                        <i class="material-symbols-outlined align-middle me-2">database</i> Diccionario de Datos
+                <div class="modal-header border-0" style="background:linear-gradient(135deg,#09101f,#0f172a)">
+                    <h5 class="modal-title fw-bold text-white" style="font-family:'Outfit',sans-serif;">
+                        <i class="material-symbols-outlined align-middle me-2" style="color:#d4af37">menu_book</i>
+                        Manual de Uso y Diccionario de <code>mv_quipu_ventas_gerencia</code>
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body p-4">
-                    <p class="text-muted mb-4 fs-13">Puedes hacer preguntas usando cualquiera de estos campos. El asistente
-                        los entiende automáticamente.</p>
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <h6 class="fw-bold border-bottom pb-2 mb-3">
-                                <i class="material-symbols-outlined align-middle fs-5 me-1 text-primary">person</i>
-                                Dimensiones (Filtros)
-                            </h6>
-                            <ul class="list-unstyled" style="font-size:.85rem">
-                                <li class="mb-2"><strong>cliente_nombre:</strong> Nombre completo del cliente.</li>
-                                <li class="mb-2"><strong>producto_nombre:</strong> Nombre del producto de arroz.</li>
-                                <li class="mb-2"><strong>tipo_cliente:</strong> Clasificación (Terceros, Directos, etc).
-                                </li>
-                                <li class="mb-2"><strong>empresa_nombre:</strong> Empresa vendedora.</li>
-                                <li class="mb-2"><strong>jefe_venta_nombre:</strong> Responsable de ventas.</li>
-                                <li class="mb-2"><strong>area_venta / canal_venta:</strong> Zona y canal comercial.</li>
-                            </ul>
+                <div class="modal-body p-4" style="font-size:0.83rem;">
+                    <ul class="nav nav-pills mb-3 gap-2" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-manual-uso" type="button"
+                                style="font-size:0.8rem;">
+                                <i class="material-symbols-outlined align-middle me-1" style="font-size:16px">touch_app</i>
+                                Manual de Uso y Botones
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-campos-vista" type="button"
+                                style="font-size:0.8rem;">
+                                <i class="material-symbols-outlined align-middle me-1" style="font-size:16px">database</i>
+                                Campos de la Vista (mv_quipu_ventas_gerencia)
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        {{-- TAB 1: MANUAL DE USO Y BOTONES --}}
+                        <div class="tab-pane fade show active" id="tab-manual-uso">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 border bg-light h-100">
+                                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-2">Botones de la Cabecera (Panel Izquierdo)</h6>
+                                        <ul class="list-unstyled mb-0">
+                                            <li class="mb-2"><strong>+ Nueva:</strong> Limpia el chat y abre una sesión nueva desde cero (tus conversaciones previas siguen guardadas en Historial).</li>
+                                            <li class="mb-2"><strong>Historial (<i class="material-symbols-outlined align-middle" style="font-size:15px">history</i>):</strong> Muestra tus últimas 25 conversaciones guardadas. Al hacer clic en una, restaura mensajes, gráficos y tablas.</li>
+                                            <li class="mb-2"><strong>Sincronizar (<i class="material-symbols-outlined align-middle" style="font-size:15px">sync</i>):</strong> Refresca manualmente la vista oficial en PostgreSQL si hubo una carga extraordinaria fuera de las 06:30 AM.</li>
+                                            <li class="mb-0"><strong>Diccionario (<i class="material-symbols-outlined align-middle" style="font-size:15px">database</i>):</strong> Abre este manual y la guía completa de columnas y fórmulas.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 border bg-light h-100">
+                                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-2">Filtros Fijos y Controles de Resultados</h6>
+                                        <ul class="list-unstyled mb-0">
+                                            <li class="mb-2"><strong>Año / Cliente / Empresa:</strong> Fijan el alcance de todas tus preguntas. Por defecto aplica <code>TERCERO</code> y el año vigente (igual que tus 16 reportes).</li>
+                                            <li class="mb-2"><strong>Autocompletado:</strong> Escribe 3+ letras de una marca, cliente o producto y selecciónalo para insertarlo exacto entre comillas.</li>
+                                            <li class="mb-2"><strong>Clic en burbujas pasadas:</strong> Permite volver a ver en el panel derecho el gráfico y tabla de cualquier respuesta anterior.</li>
+                                            <li class="mb-2"><strong>PDF / EXCEL (CSV):</strong> Exporta el panel ejecutivo a PDF o descarga la tabla completa en CSV con la fila <code>TOTAL</code> verificada.</li>
+                                            <li class="mb-0"><strong>Ver consulta SQL auditada / 👍👎:</strong> Muestra el SQL exacto ejecutado en PostgreSQL para auditoría y permite calificar la respuesta.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <h6 class="fw-bold border-bottom pb-2 mb-3">
-                                <i class="material-symbols-outlined align-middle fs-5 me-1 text-success">analytics</i>
-                                Métricas (Valores)
-                            </h6>
-                            <ul class="list-unstyled" style="font-size:.85rem">
-                                <li class="mb-2"><strong>Importe:</strong> importe_total_con_igv (S/.)</li>
-                                <li class="mb-2"><strong>Peso:</strong> peso_kilogramos (kg vendidos)</li>
-                                <li class="mb-2"><strong>Cantidad:</strong> cantidad_unidades (sacos)</li>
-                            </ul>
-                            <h6 class="fw-bold border-bottom pb-2 mt-3 mb-3">
-                                <i class="material-symbols-outlined align-middle fs-5 me-1 text-warning">calendar_month</i>
-                                Tiempo
-                            </h6>
-                            <ul class="list-unstyled" style="font-size:.85rem">
-                                <li>Filtra por <strong>año</strong>, <strong>mes</strong>, <strong>trimestre</strong> o
-                                    rangos como <strong>"últimos 6 meses"</strong>.</li>
-                            </ul>
+
+                        {{-- TAB 2: CAMPOS DE LA VISTA MATERIALIZADA (EXPLICACIÓN SENCILLA) --}}
+                        <div class="tab-pane fade" id="tab-campos-vista">
+                            <div class="alert alert-light border mb-3 py-2">
+                                <strong>¿Qué es <code>mv_quipu_ventas_gerencia</code>?</strong> Es un <strong>cuaderno gigante ya sumado y ordenado</strong> que junta todas tus ventas, precios, descuentos, fletes y comisiones en un solo lugar. Se actualiza solito todos los días a las <strong>06:45 AM</strong> para que tus números siempre cuadren con los 16 reportes.
+                            </div>
+                            <div class="table-responsive" style="max-height:400px;">
+                                <table class="table table-sm table-bordered align-middle mb-0" style="font-size:0.79rem;">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th style="min-width:155px;">Campo</th>
+                                            <th style="min-width:95px;">Grupo</th>
+                                            <th>¿Qué significa? (Explicado fácil)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td><code>row_id</code></td><td>Orden interno</td><td>Es solo el número de fila del cuaderno (1, 2, 3...) para que la computadora pueda actualizar los datos en la mañana sin trabar a nadie.</td></tr>
+                                        <tr><td><code>fecha_orden</code></td><td>Tiempo</td><td>El día exacto en que se hizo el pedido de venta (día/mes/año).</td></tr>
+                                        <tr><td><code>anio</code> / <code>mes</code> / <code>trimestre</code></td><td>Tiempo</td><td>El año (ej. 2026), el mes (1=Enero hasta 12=Diciembre) y el trimestre (1 al 4) en que se vendió.</td></tr>
+                                        <tr><td><code>tiene_fecha_salida</code></td><td>Control</td><td>Dice "Sí" cuando el arroz ya tiene fecha de salida del almacén. Los reportes de margen usan solo los que dicen "Sí".</td></tr>
+                                        <tr><td><code>empresa</code></td><td>Empresa</td><td>Cuál de las empresas del grupo Induamerica hizo la venta (si una empresa tenía dos nombres parecidos, ya los juntamos en uno solo).</td></tr>
+                                        <tr><td><code>centro</code></td><td>Lugar / Zona</td><td>La ciudad o sede desde donde se vendió (por ejemplo: Chiclayo, Lima, Trujillo).</td></tr>
+                                        <tr><td><code>tipo_mercado</code></td><td>Comercial</td><td>Divide las ventas en 2 grandes grupos: <strong>MODERNO</strong> (supermercados) o <strong>TRADICIONAL</strong> (mayoristas, distribuidores, bodegas).</td></tr>
+                                        <tr><td><code>canal</code> / <code>sub_canal</code></td><td>Comercial</td><td>El tipo de tienda o camino por donde vendemos (Autoservicios, Mayoristas, Distribuidores, Exportación, etc.).</td></tr>
+                                        <tr><td><code>tipo_cliente</code></td><td>Comercial</td><td>Dice si le vendimos a un cliente real de afuera (<strong>TERCERO</strong>, lo que siempre miramos por defecto) o a otra empresa del mismo grupo (<strong>RELACIONADA</strong>).</td></tr>
+                                        <tr><td><code>jefe_venta</code></td><td>Comercial</td><td>El nombre de la persona encargada o responsable de esa venta.</td></tr>
+                                        <tr><td><code>cliente</code></td><td>Comercial</td><td>El nombre de la empresa o persona que nos compró el arroz.</td></tr>
+                                        <tr><td><code>tipo_producto</code></td><td>Producto</td><td>Dice si es un producto listo para vender al cliente (<strong>PRODUCTO TERMINADO</strong>) u otro tipo de material.</td></tr>
+                                        <tr><td><code>familia</code> / <code>sub_familia</code></td><td>Producto</td><td>La familia grande del producto: <strong>Arroz Blanco</strong>, <strong>Pacas</strong>, <strong>Cáscaras</strong> o <strong>Materias Primas</strong>, y su grupo más específico.</td></tr>
+                                        <tr><td><code>sub_familia_catalogo</code></td><td>Producto</td><td>El grupo del producto según el catálogo oficial (el que usa el reporte de Precio Promedio).</td></tr>
+                                        <tr><td><code>clase</code> / <code>marca</code> / <code>calidad</code></td><td>Producto</td><td>El nombre de la marca (ej. Gran Chalán, Tottus), su clase y la calidad del grano (Extra, Superior, etc.).</td></tr>
+                                        <tr><td><code>presentacion</code> / <code>peso_presentacion</code></td><td>Producto</td><td>Cómo viene empacado (bolsa, saco, fardo) y cuánto pesa cada paquete (ej. 50 kg, 25 kg, 5 kg, 1 kg, 750 g).</td></tr>
+                                        <tr><td><code>nombre_producto</code></td><td>Producto</td><td>El nombre completo y exacto del producto que se vendió.</td></tr>
+                                        <tr><td><code>num_ordenes</code></td><td>Cantidad</td><td>Cuántos pedidos (órdenes de venta) distintos se hicieron.</td></tr>
+                                        <tr><td><code>sacos_50kg</code></td><td>Cantidad</td><td>Todo lo vendido convertido a sacos grandes de 50 kilos, para poder comparar bolsas chicas y sacos grandes con la misma regla (en los reportes sale como <code>T Prd 50kg</code>).</td></tr>
+                                        <tr><td><code>unidades</code> / <code>kilos</code></td><td>Cantidad</td><td>Cuántas bolsas o sacos individuales se vendieron y cuántos kilos pesaron en total.</td></tr>
+                                        <tr><td><code>venta_bruta</code></td><td>Dinero (S/)</td><td>Todo el dinero vendido antes de restar descuentos especiales.</td></tr>
+                                        <tr><td><code>venta_neta</code></td><td>Dinero (S/)</td><td>El dinero real que queda de la venta después de descontar promociones/descuentos vigentes y el impuesto del arroz (3.85% IVAP).</td></tr>
+                                        <tr><td><code>costo_total</code></td><td>Dinero (S/)</td><td>Cuánto nos costó producir o comprar ese arroz que vendimos.</td></tr>
+                                        <tr><td><code>gasto_venta</code></td><td>Dinero (S/)</td><td>Cuánto gastamos en camiones, fletes y servicios de transporte para llevar el arroz al cliente.</td></tr>
+                                        <tr><td><code>comision_venta</code></td><td>Dinero (S/)</td><td>El dinero que se paga de comisión por haber logrado esa venta.</td></tr>
+                                        <tr class="table-warning"><td><code>margen_operativo</code></td><td><strong>Ganancia #1</strong></td><td><strong>Margen Op.</strong>: Es la ganancia que queda al restar lo que costó el arroz (<code>Venta Neta - Costo Total</code>). Todavía no descuenta fletes ni comisiones.</td></tr>
+                                        <tr class="table-success"><td><code>margen_despues_gasto</code></td><td><strong>Ganancia #2</strong></td><td><strong>Margen D.Gasto</strong>: Es la ganancia final limpia que nos queda en el bolsillo después de pagar el arroz, los camiones/fletes y las comisiones (<code>Venta Neta - Costo - Fletes - Comisiones</code>).</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </div>
-                    <div class="alert border-0 rounded-3 mt-3"
-                        style="background:rgba(99,102,241,.08);border-left:3px solid #6366f1 !important;border-left-width:3px !important">
-                        <i class="material-symbols-outlined align-middle me-2" style="color:#6366f1">lightbulb</i>
-                        <strong>Tip:</strong> Intenta: <em>"Ranking de los 5 clientes que más peso compraron este mes"</em>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Modal Personalizado de Confirmación: Nueva Conversación --}}
+    {{-- Modal Nueva Conversación --}}
     <div class="nc-backdrop" id="modal-confirmar-nueva">
         <div class="nc-card">
-            <div class="nc-icon">
-                <i class="material-symbols-outlined">restart_alt</i>
-            </div>
-            <div class="nc-title">¿Nueva conversación?</div>
-            <div class="nc-sub">
-                Se limpiará el chat actual y podrás iniciar un nuevo análisis desde cero.
-                Los resultados actuales se perderán si no los has exportado.
-            </div>
-            <div class="nc-btns">
-                <button class="nc-btn-cancel" id="btn-nc-cancelar">Cancelar</button>
-                <button class="nc-btn-confirm" id="btn-nc-confirmar">Sí, empezar</button>
+            <i class="material-symbols-outlined mb-2" style="font-size:36px;color:#d4af37">restart_alt</i>
+            <h6 class="fw-bold mb-2">¿Iniciar nueva conversación?</h6>
+            <p class="small text-secondary mb-3">Se limpiará el contexto actual para comenzar un nuevo análisis desde cero. Tus sesiones anteriores siguen en Historial.</p>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-light flex-fill" id="btn-nc-cancelar">Cancelar</button>
+                <button class="btn btn-sm flex-fill fw-bold" style="background:#d4af37;color:#09101f" id="btn-nc-confirmar">Sí, nueva</button>
             </div>
         </div>
     </div>

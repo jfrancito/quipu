@@ -2,52 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Session;
-use App\Traits\UserTraits;
-use App\Traits\AsistenteInteligenteTraits;
-use App\Traits\AsistenteInteligenteSQLGeneratorTraits;
-use App\Models\ChatSession;
 use App\Models\ChatMessage;
+use App\Models\ChatSession;
+use App\Services\QuipuAiVentasService;
+use App\Traits\UserTraits;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\View;
 
 class AsistenteInteligenteController extends Controller
 {
     use UserTraits;
-    use AsistenteInteligenteTraits;
-    use AsistenteInteligenteSQLGeneratorTraits;
 
     public function actionListarAsistenteInteligente($idopcion)
     {
         $validarurl = $this->user_url($idopcion, 'ver');
-        if ($validarurl != 'true')
+        if ($validarurl != 'true') {
             return $validarurl;
+        }
 
-        View::share('titulo', 'Asistente Inteligente');
+        View::share('titulo', 'Asistente Gerencial QUIPU');
         return View::make('pages/chat/asistenteinteligente', ['idopcion' => $idopcion]);
     }
 
     /**
-     * Consulta principal con memoria de conversación y filtros fijos.
+     * Consulta principal en 2 etapas reales (Cero Alucinaciones) sobre mv_quipu_ventas_gerencia.
      */
-    public function actionAjaxConsultarAsistente(Request $request)
+    public function actionAjaxConsultarAsistente(Request $request, QuipuAiVentasService $aiService)
     {
         try {
-            $question = $request->input('pregunta');
-            $sessionId = $request->input('session_id');
-            $filtroAnio = $request->input('filtro_anio');
-            $filtroEmpresa = $request->input('filtro_empresa');
-            $maxAttempts = 2;
-            $attempt = 1;
-            $previousError = null;
-            $previousSql = null;
+            $question = trim((string) $request->input('pregunta', ''));
+            if ($question === '') {
+                return response()->json(['error' => 'Escribe una consulta para comenzar.'], 422);
+            }
 
-            // ── 1. Identificar usuario ─────────────────────────────────────────
+            $sessionId = $request->input('session_id');
+            $uiFilters = [
+                'anio' => $request->input('filtro_anio', 'todos'),
+                'empresa' => $request->input('filtro_empresa', 'todas'),
+                'tipo_cliente' => $request->input('filtro_tipo_cliente', 'TERCERO'),
+            ];
+
             $usuarioId = Session::get('usuario')?->id ?? null;
 
-            // ── 2. Obtener o crear sesión ──────────────────────────────────────
             $session = null;
             if ($sessionId) {
                 $session = ChatSession::where('id', $sessionId)
@@ -61,237 +61,178 @@ class AsistenteInteligenteController extends Controller
                 ]);
             }
 
-            // ── 3. Inyectar filtros fijos en la pregunta ───────────────────────
-            $contextPrefix = '';
-            if ($filtroAnio && $filtroAnio !== 'todos') {
-                $contextPrefix .= "[Contexto: Filtrar por año = $filtroAnio] ";
-            }
-            if ($filtroEmpresa && $filtroEmpresa !== 'todas') {
-                $contextPrefix .= "[Contexto: Filtrar por empresa_nombre = '$filtroEmpresa'] ";
-            }
-            $questionConFiltros = $contextPrefix . $question;
+            // Memoria conversacional activa (últimos 6 mensajes con contexto SQL)
+            $historial = $session->getHistorialParaClaude(6);
 
-            // ── 4. Historial para Claude (DESACTIVADO TEMPORALMENTE: 0 mensajes)
-            $historial = $session->getHistorialParaClaude(0);
-
-            // ── 5. Guardar mensaje del usuario (sin prefijo de filtro) ─────────
             ChatMessage::create([
                 'session_id' => $session->id,
                 'role' => 'user',
                 'content' => $question,
             ]);
 
-            // ── 6. Loop de auto-corrección ─────────────────────────────────────
-            while ($attempt <= $maxAttempts) {
-                $systemPrompt = $this->getSystemPromptForSQLGeneration();
-                $currentQuestion = $questionConFiltros;
+            $result = $aiService->consultar($question, $uiFilters, $historial);
 
-                if ($previousError) {
-                    $currentQuestion =
-                        "MI PREGUNTA INICIAL: $questionConFiltros\n\n" .
-                        "⚠️ ERROR EN TU CONSULTA ANTERIOR: \"$previousError\"\n" .
-                        "SQL FALLIDO: \"$previousSql\"\n\n" .
-                        "TAREAS:\n" .
-                        "1. Analiza el error reportado por PostgreSQL.\n" .
-                        "2. Verifica si usaste nombres de columnas correctos.\n" .
-                        "3. Genera un nuevo SQL corregido.";
-                    Log::warning("🔄 Self-Healing: Intento #$attempt", ['error' => $previousError]);
-                }
-
-                $analysis = $this->processQuestionWithPrompt($currentQuestion, $systemPrompt, $historial);
-
-                if (isset($analysis['error'])) {
-                    return response()->json(['error' => $analysis['error']], 500);
-                }
-
-                $sqlGenerated = $analysis['sql'] ?? null;
-                $previousSql = $sqlGenerated;
-
-                $data = $sqlGenerated
-                    ? $this->executeAIQuery($analysis)
-                    : $this->executeQuery($analysis);
-
-                if (is_array($data) && isset($data['error'])) {
-                    $previousError = $data['error'];
-                    $attempt++;
-                    if ($attempt <= $maxAttempts)
-                        continue;
-                    return response()->json([
-                        'error' => "No se pudo procesar la consulta tras varios intentos: $previousError"
-                    ], 500);
-                }
-
-                $response = $this->formatResponse($data, $analysis);
-
-                if ($attempt > 1) {
-                    $response['mensaje'] = "✅ **Auto-corrección aplicada:** " . $response['mensaje'];
-                }
-
-                $msg = ChatMessage::create([
-                    'session_id' => $session->id,
-                    'role' => 'assistant',
-                    'content' => $response['mensaje'],
-                    'sql_generado' => $sqlGenerated,
-                    'response_data' => $response,
-                ]);
-
-                $session->increment('total_mensajes', 2);
-                $response['session_id'] = $session->id;
-                $response['message_id'] = $msg->id;
-
-                // ── 7. Generar Configuración Visual con IA (Arquitectura Híbrida Configurable) ───
-                if (!empty($data) && count($data) > 0) {
-                    try {
-                        // Ahora usamos el método genérico que lee AI_VISUAL_DRIVER del env
-                        $aiResult = $this->generateChartConfigWithAI($data, $questionConFiltros, $response['tipo_consulta'] ?? 'bar');
-                        if ($aiResult && is_array($aiResult)) {
-                            $response['chart_config_ia'] = $aiResult['config'] ?? null;
-                            $response['analysis_ia'] = $aiResult['insight'] ?? null;
-                        }
-                    } catch (\Exception $e) {
-                        Log::error("Error generando gráfico IA: " . $e->getMessage());
-                    }
-                }
-
-                return response()->json($response);
+            if (isset($result['error'])) {
+                return response()->json(['error' => $result['error']], 500);
             }
 
-        } catch (\Exception $e) {
-            Log::error('AI Assistant Controller Exception:', [
+            $msg = ChatMessage::create([
+                'session_id' => $session->id,
+                'role' => 'assistant',
+                'content' => $result['mensaje'] ?? '',
+                'sql_generado' => $result['sql_generado'] ?? null,
+                'response_data' => $result,
+            ]);
+
+            $session->increment('total_mensajes', 2);
+
+            $result['session_id'] = $session->id;
+            $result['message_id'] = $msg->id;
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            Log::error('QUIPU AI Controller Exception', [
                 'message' => $e->getMessage(),
                 'line' => $e->getLine(),
+                'file' => $e->getFile(),
             ]);
-            return response()->json(['error' => 'Ocurrió un error crítico en el asistente.'], 500);
+            return response()->json(['error' => 'Ocurrió un error al procesar la consulta gerencial.'], 500);
         }
     }
 
     /**
-     * Años y empresas disponibles para la barra de filtros.
+     * Filtros base e información de última sincronización (6:30 AM).
      */
-    public function actionAjaxFiltrosDisponibles(Request $request)
+    public function actionAjaxFiltrosDisponibles(Request $request, QuipuAiVentasService $aiService)
     {
-        $anios = DB::table('venta_arroz_raw')
-            ->selectRaw('DISTINCT EXTRACT(YEAR FROM fecha_venta)::int as anio')
-            ->orderByRaw('1 DESC')
-            ->pluck('anio');
+        $cat = $aiService->getCatalogContext();
+        if (!empty($cat['error'])) {
+            return response()->json(['anios' => [], 'empresas' => [], 'tipos_cliente' => []]);
+        }
 
-        $empresas = DB::table('venta_arroz_raw')
-            ->selectRaw('DISTINCT empresa_nombre')
-            ->whereNotNull('empresa_nombre')
-            ->orderBy('empresa_nombre')
-            ->pluck('empresa_nombre');
-
-        return response()->json(['anios' => $anios, 'empresas' => $empresas]);
+        return response()->json([
+            'anios' => $cat['anios'] ?? [],
+            'default_anio' => $cat['default_anio'] ?? (int) date('Y'),
+            'empresas' => $cat['empresas'] ?? [],
+            'tipos_cliente' => $cat['tipos_cliente'] ?? [],
+            'max_fecha' => $cat['max_fecha'] ?? null,
+            'last_refreshed_at' => $cat['last_refreshed_at'] ?? null,
+        ]);
     }
 
     /**
-     * Alertas proactivas: variación de ventas, top cliente y top producto.
+     * Alertas ejecutivas proactivas desde mv_quipu_ventas_gerencia (TERCERO · PRODUCTO TERMINADO).
      */
-    public function actionAjaxAlertasProactivas(Request $request)
+    public function actionAjaxAlertasProactivas(Request $request, QuipuAiVentasService $aiService)
     {
         try {
-            $alertas = [];
-
-            // ── Variación mes actual vs mes anterior ──────────────────────────
-            $ventas = DB::select("
-                SELECT
-                    TO_CHAR(DATE_TRUNC('month', fecha_venta), 'YYYY-MM') as mes,
-                    ROUND(SUM(importe_sin_igv)::numeric, 2)               as total
-                FROM venta_arroz_raw
-                WHERE fecha_venta >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month'
-                  AND transferencia_gratuita = 'N'
-                GROUP BY 1
-                ORDER BY 1
-            ");
-
-            $mesActual = date('Y-m');
-            $mesAnterior = date('Y-m', strtotime('-1 month'));
-            $totales = collect($ventas)->keyBy('mes');
-
-            $totalActual = (float) ($totales[$mesActual]->total ?? 0);
-            $totalAnterior = (float) ($totales[$mesAnterior]->total ?? 0);
-
-            if ($totalAnterior > 0) {
-                $variacion = (($totalActual - $totalAnterior) / $totalAnterior) * 100;
-                if (abs($variacion) >= 10) {
-                    $alertas[] = [
-                        'tipo' => $variacion > 0 ? 'positiva' : 'alerta',
-                        'titulo' => sprintf(
-                            '%s Ventas %s %.1f%% vs mes anterior',
-                            $variacion > 0 ? '📈' : '📉',
-                            $variacion > 0 ? 'subieron' : 'bajaron',
-                            abs($variacion)
-                        ),
-                        'detalle' => sprintf(
-                            'Mes anterior: S/. %s  →  Mes actual: S/. %s',
-                            number_format($totalAnterior, 0, '.', ','),
-                            number_format($totalActual, 0, '.', ',')
-                        ),
-                        'query' => 'Compara las ventas del mes actual versus el mes anterior por área de venta',
-                    ];
-                }
+            $cat = $aiService->getCatalogContext();
+            if (!empty($cat['error'])) {
+                return response()->json(['alertas' => []]);
             }
 
-            // ── Top cliente última semana ──────────────────────────────────────
-            $topCliente = DB::select("
-                SELECT cliente_nombre, ROUND(SUM(importe_sin_igv)::numeric, 2) as total
-                FROM venta_arroz_raw
-                WHERE fecha_venta >= CURRENT_DATE - INTERVAL '7 days'
-                  AND transferencia_gratuita = 'N'
-                GROUP BY 1 ORDER BY 2 DESC LIMIT 1
-            ");
-            if ($topCliente) {
+            $anio = $cat['default_anio'] ?? (int) date('Y');
+            $alertas = [];
+
+            // 1. Resumen acumulado año actual (Venta Neta + Ambos Márgenes)
+            $resAnual = DB::selectOne("
+                SELECT
+                    ROUND(SUM(venta_neta), 0) AS venta_neta,
+                    ROUND(SUM(margen_operativo), 0) AS margen_op,
+                    ROUND(CASE WHEN SUM(venta_neta) <> 0 THEN (SUM(margen_operativo)/SUM(venta_neta))*100 ELSE 0 END, 2) AS pct_op,
+                    ROUND(SUM(margen_despues_gasto), 0) AS margen_dg,
+                    ROUND(CASE WHEN SUM(venta_neta) <> 0 THEN (SUM(margen_despues_gasto)/SUM(venta_neta))*100 ELSE 0 END, 2) AS pct_dg
+                FROM public.mv_quipu_ventas_gerencia
+                WHERE anio = ?
+                  AND tipo_cliente = 'TERCERO'
+                  AND tipo_producto = 'PRODUCTO TERMINADO'
+                  AND tiene_fecha_salida = true
+            ", [$anio]);
+
+            if ($resAnual && $resAnual->venta_neta > 0) {
                 $alertas[] = [
-                    'tipo' => 'info',
-                    'titulo' => '🏆 Top cliente últimos 7 días: ' . $topCliente[0]->cliente_nombre,
-                    'detalle' => 'S/. ' . number_format($topCliente[0]->total, 0, '.', ',') . ' en ventas',
-                    'query' => 'Dame el detalle completo del cliente "' . $topCliente[0]->cliente_nombre . '" en los últimos 7 días por producto',
+                    'tipo' => 'positiva',
+                    'titulo' => "📊 Acumulado {$anio} (Terceros): S/ " . number_format((float) $resAnual->venta_neta, 0, '.', ','),
+                    'detalle' => sprintf(
+                        'Mg. Op: S/ %s (%s%%) · Mg. D.Gasto: S/ %s (%s%%)',
+                        number_format((float) $resAnual->margen_op, 0, '.', ','),
+                        $resAnual->pct_op,
+                        number_format((float) $resAnual->margen_dg, 0, '.', ','),
+                        $resAnual->pct_dg
+                    ),
+                    'query' => "Muéstrame el resumen mensual de ventas y ambos márgenes en {$anio}",
                 ];
             }
 
-            // ── Producto líder última semana ───────────────────────────────────
-            $productoTop = DB::select("
-                SELECT producto_nombre, ROUND(SUM(peso_kilogramos)::numeric, 0) as kilos
-                FROM venta_arroz_raw
-                WHERE fecha_venta >= CURRENT_DATE - INTERVAL '7 days'
-                  AND transferencia_gratuita = 'N'
-                GROUP BY 1 ORDER BY 2 DESC LIMIT 1
-            ");
-            if ($productoTop) {
+            // 2. Marca líder en Margen D.Gasto en el año actual
+            $topMarca = DB::selectOne("
+                SELECT
+                    marca,
+                    ROUND(SUM(venta_neta), 0) AS venta_neta,
+                    ROUND(SUM(margen_despues_gasto), 0) AS margen_dg,
+                    ROUND(CASE WHEN SUM(venta_neta) <> 0 THEN (SUM(margen_despues_gasto)/SUM(venta_neta))*100 ELSE 0 END, 2) AS pct_dg
+                FROM public.mv_quipu_ventas_gerencia
+                WHERE anio = ?
+                  AND tipo_cliente = 'TERCERO'
+                  AND tipo_producto = 'PRODUCTO TERMINADO'
+                  AND tiene_fecha_salida = true
+                  AND marca <> 'SIN MARCA'
+                GROUP BY marca
+                ORDER BY margen_dg DESC
+                LIMIT 1
+            ", [$anio]);
+
+            if ($topMarca) {
                 $alertas[] = [
                     'tipo' => 'info',
-                    'titulo' => '📦 Producto líder esta semana: ' . $productoTop[0]->producto_nombre,
-                    'detalle' => number_format($productoTop[0]->kilos, 0, '.', ',') . ' kg vendidos',
-                    'query' => 'Muestra la evolución mensual de ventas del producto "' . $productoTop[0]->producto_nombre . '" en este año',
+                    'titulo' => "🏆 Marca más rentable {$anio}: {$topMarca->marca}",
+                    'detalle' => sprintf(
+                        'Mg. D.Gasto: S/ %s (%s%% sobre Venta Neta)',
+                        number_format((float) $topMarca->margen_dg, 0, '.', ','),
+                        $topMarca->pct_dg
+                    ),
+                    'query' => "Ranking de marcas por Venta Neta, Margen Op. y Margen D.Gasto en {$anio}",
                 ];
             }
 
             return response()->json(['alertas' => $alertas]);
-
-        } catch (\Exception $e) {
-            Log::warning('Alertas proactivas error: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::warning('QUIPU AI Alertas error: ' . $e->getMessage());
             return response()->json(['alertas' => []]);
         }
     }
 
     /**
-     * Historial de sesiones del usuario autenticado.
+     * Permite refrescar manualmente la vista materializada si hubo una recarga extraordinaria.
      */
+    public function actionAjaxSincronizarDatos(Request $request, QuipuAiVentasService $aiService)
+    {
+        try {
+            Artisan::call('quipu:refresh-ai-view');
+            $cat = $aiService->getCatalogContext();
+            return response()->json([
+                'success' => true,
+                'max_fecha' => $cat['max_fecha'] ?? null,
+                'last_refreshed_at' => $cat['last_refreshed_at'] ?? now()->toDateTimeString(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error sincronizando vista IA: ' . $e->getMessage());
+            return response()->json(['success' => false, 'error' => 'No se pudo refrescar la vista materializada.'], 500);
+        }
+    }
+
     public function actionAjaxListarSesiones(Request $request)
     {
         $usuarioId = Session::get('usuario')?->id ?? null;
 
         $sesiones = ChatSession::where('user_id', $usuarioId)
             ->orderByDesc('updated_at')
-            ->limit(20)
+            ->limit(25)
             ->get(['id', 'titulo', 'total_mensajes', 'created_at']);
 
         return response()->json(['sesiones' => $sesiones]);
     }
 
-    /**
-     * Carga los mensajes de una sesión guardada (solo del usuario actual).
-     */
     public function actionAjaxCargarSesion(Request $request)
     {
         $usuarioId = Session::get('usuario')?->id ?? null;
@@ -318,27 +259,31 @@ class AsistenteInteligenteController extends Controller
     public function actionAjaxAutocomplete(Request $request)
     {
         try {
-            $term = $request->input('term');
-            if (strlen($term) < 3)
+            $term = trim((string) $request->input('term', ''));
+            if (mb_strlen($term) < 3) {
                 return response()->json([]);
+            }
 
-            // Clientes (Binding seguro y manejo de errores)
-            $clientes = DB::table('venta_arroz_raw')
-                ->selectRaw("DISTINCT cliente_nombre as label, 'cliente' as type")
-                ->where('cliente_nombre', 'ILIKE', '%' . $term . '%')
+            $marcas = DB::table('mv_quipu_ventas_gerencia')
+                ->selectRaw("DISTINCT marca as label, 'marca' as type")
+                ->where('marca', 'ILIKE', '%' . $term . '%')
+                ->limit(4)
+                ->get();
+
+            $clientes = DB::table('mv_quipu_ventas_gerencia')
+                ->selectRaw("DISTINCT cliente as label, 'cliente' as type")
+                ->where('cliente', 'ILIKE', '%' . $term . '%')
                 ->limit(5)
                 ->get();
 
-            // Productos
-            $productos = DB::table('venta_arroz_raw')
-                ->selectRaw("DISTINCT producto_nombre as label, 'producto' as type")
-                ->where('producto_nombre', 'ILIKE', '%' . $term . '%')
+            $productos = DB::table('mv_quipu_ventas_gerencia')
+                ->selectRaw("DISTINCT nombre_producto as label, 'producto' as type")
+                ->where('nombre_producto', 'ILIKE', '%' . $term . '%')
                 ->limit(5)
                 ->get();
 
-            return response()->json($clientes->concat($productos));
+            return response()->json($marcas->concat($clientes)->concat($productos));
         } catch (\Throwable $e) {
-            \Log::error("Error Autocomplete: " . $e->getMessage());
             return response()->json([]);
         }
     }
@@ -346,258 +291,27 @@ class AsistenteInteligenteController extends Controller
     public function actionAjaxFeedback(Request $request)
     {
         try {
-            $msgId = $request->input('message_id');
+            $msg = ChatMessage::find($request->input('message_id'));
+            if (!$msg) {
+                return response()->json(['success' => false, 'error' => 'Mensaje no encontrado']);
+            }
+
             $vote = $request->input('vote');
             $comment = $request->input('comment');
+            $msg->feedback = $vote;
+            $msg->feedback_comment = $comment;
+            $msg->save();
 
-            $msg = ChatMessage::find($msgId);
-            if ($msg) {
-                $msg->feedback = $vote;
-                $msg->feedback_comment = $comment;
-                $msg->save();
-
-                if ($vote === 'down') {
-                    Log::channel('chat')->warning("👎 Feedback Negativo en Mensaje #{$msg->id}", [
-                        'user_comment' => $comment ?? 'Sin comentario',
-                        'pregunta_original' => ChatMessage::where('session_id', $msg->session_id)
-                            ->where('id', '<', $msg->id)
-                            ->where('role', 'user')
-                            ->latest('id')
-                            ->first()->content ?? 'N/A',
-                        'respuesta_ia' => strip_tags($msg->content),
-                        'sql_generado' => $msg->sql_generado
-                    ]);
-                } else {
-                    Log::channel('chat')->info("👍 Feedback Positivo en Mensaje #{$msg->id}");
-                }
-
-                return response()->json(['success' => true]);
+            if ($vote === 'down') {
+                Log::channel('chat')->warning("👎 Feedback Negativo en Mensaje #{$msg->id}", [
+                    'user_comment' => $comment ?? 'Sin comentario',
+                    'sql_generado' => $msg->sql_generado,
+                ]);
             }
-            return response()->json(['success' => false, 'error' => 'Mensaje no encontrado']);
-        } catch (\Exception $e) {
-            Log::channel('chat')->error("Error guardando feedback: " . $e->getMessage());
+
+            return response()->json(['success' => true]);
+        } catch (\Throwable $e) {
             return response()->json(['success' => false]);
         }
-    }
-
-    /**
-     * Genera configuración de Chart.js usando el proveedor configurado (Haiku o DeepSeek).
-     */
-    private function generateChartConfigWithAI($data, $question, $suggestedType)
-    {
-        $driver = env('AI_VISUAL_DRIVER', 'anthropic'); // 'anthropic' o 'deepseek'
-
-        // Sample data
-        $sampleData = array_slice($data, 0, 12);
-        $dataJson = json_encode($sampleData);
-
-        $prompt = "Eres un Experto Analista de Datos y Especialista en Chart.js.
-        
-        CONTEXTO:
-        Pregunta usuario: '$question'.
-        Datos (muestra): $dataJson
-
-        TU TAREA (DOBLE):
-        1. Genera la configuración JSON para Chart.js v4.
-        2. Escribe un BREVE análisis (Insight) de lo que ves en los datos.
-
-        REGLAS CRÍTICAS DE DATOS:
-        - **TRADUCCIÓN OBLIGATORIA**: Si ves meses en Inglés (January, February...), TRADÚCELOS a Español (Enero, Febrero...) en 'labels'.
-        - **FORMATO**: Si son monedas, usa el callback '__CALLBACK_MONEY__'. Si es %, '__CALLBACK_PERCENT__'.
-
-        REGLAS DEL INSIGHT:
-        - Debe ser un párrafo corto (HTML permitido: <b>, <span class='text-success'>).
-        - No digas 'Aquí está el gráfico'. Di el hallazgo: 'Las ventas cayeron un 10%...'
-        - Destaca el valor máximo o mínimo.
-
-        FORMATO DE RESPUESTA (JSON ÚNICO):
-        {
-          \"config\": {
-               \"type\": \"...\",
-               \"data\": { \"labels\": [\"Enero\", \"Febrero\"...], \"datasets\": [...] },
-               \"options\": { ... }
-          },
-          \"insight\": \"<b>Tendencia:</b> Se observa un crecimiento del...\"
-        }
-        ";
-
-        try {
-            $content = "";
-
-            if ($driver === 'deepseek') {
-                // ─── OPCIÓN DEEPSEEK ───
-                $apiKey = env('DEEPSEEK_API_KEY');
-                $baseUrl = env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com');
-                $model = env('DEEPSEEK_MODEL', 'deepseek-chat');
-
-                $response = \Illuminate\Support\Facades\Http::withOptions([
-                    'verify' => false, // BYPASS SSL
-                ])->withHeaders([
-                            'Authorization' => "Bearer $apiKey",
-                            'Content-Type' => 'application/json',
-                        ])->post("$baseUrl/chat/completions", [
-                            'model' => $model,
-                            'messages' => [
-                                ['role' => 'system', 'content' => 'Eres un asistente experto en JSON y Chart.js.'],
-                                ['role' => 'user', 'content' => $prompt]
-                            ],
-                            'max_tokens' => 2000,
-                            'temperature' => 0.1
-                        ]);
-
-                if ($response->failed())
-                    throw new \Exception("DeepSeek Visual API Error: " . $response->body());
-                $json = $response->json();
-                $content = $json['choices'][0]['message']['content'] ?? '';
-
-            } else {
-                // ─── OPCIÓN ANTHROPIC (HAIKU) ───
-                $response = \Illuminate\Support\Facades\Http::withOptions([
-                    'verify' => false, // BYPASS SSL
-                ])->withHeaders([
-                            'x-api-key' => env('ANTHROPIC_API_KEY'),
-                            'anthropic-version' => '2023-06-01',
-                            'content-type' => 'application/json',
-                        ])->post('https://api.anthropic.com/v1/messages', [
-                            'model' => 'claude-3-haiku-20240307',
-                            'max_tokens' => 2000,
-                            'messages' => [
-                                ['role' => 'user', 'content' => $prompt]
-                            ]
-                        ]);
-
-                if ($response->failed())
-                    throw new \Exception("Anthropic Haiku API Error: " . $response->body());
-                $json = $response->json();
-                $content = $json['content'][0]['text'] ?? '';
-            }
-
-            // ─── PARSEO COMÚN ───
-            if (preg_match('/```json(.*?)```/s', $content, $matches)) {
-                $content = trim($matches[1]);
-            }
-
-            $start = strpos($content, '{');
-            $end = strrpos($content, '}');
-            if ($start !== false && $end !== false) {
-                $content = substr($content, $start, $end - $start + 1);
-            }
-
-            return json_decode($content, true);
-
-        } catch (\Exception $e) {
-            Log::error("AI Visual Agent Failed ($driver): " . $e->getMessage());
-            return null;
-        }
-    }
-
-    /**
-     * SOBREESCRIBE método del Trait para soportar Multi-Driver (Anthropic / DeepSeek).
-     */
-    public function processQuestionWithPrompt($question, $systemPrompt, array $historial = [])
-    {
-        $driver = env('AI_DRIVER', 'anthropic'); // 'anthropic' o 'deepseek'
-
-        try {
-            if ($driver === 'deepseek') {
-                return $this->callDeepSeekAPI($question, $systemPrompt, $historial);
-            } else {
-                return $this->callAnthropicAPI($question, $systemPrompt, $historial);
-            }
-        } catch (\Exception $e) {
-            Log::error("AI Driver Error ($driver): " . $e->getMessage());
-            return ['error' => "Error de conexión con la IA ($driver)."];
-        }
-    }
-
-    private function callAnthropicAPI($question, $systemPrompt, $historial)
-    {
-        $messages = [];
-        // Convertir historial a formato Anthropic
-        foreach ($historial as $msg) {
-            $messages[] = ['role' => $msg['role'], 'content' => $msg['content']];
-        }
-        $messages[] = ['role' => 'user', 'content' => $question];
-
-        $response = \Illuminate\Support\Facades\Http::withOptions([
-            'verify' => false, // BYPASS SSL ERROR 77
-        ])->withHeaders([
-                    'x-api-key' => env('ANTHROPIC_API_KEY'),
-                    'anthropic-version' => '2023-06-01',
-                    'content-type' => 'application/json',
-                ])->post('https://api.anthropic.com/v1/messages', [
-                    'model' => env('ANTHROPIC_MODEL', 'claude-3-5-sonnet-20240620'),
-                    'max_tokens' => 4000,
-                    'system' => $systemPrompt,
-                    'messages' => $messages,
-                    'temperature' => 0.1
-                ]);
-
-        if ($response->failed()) {
-            throw new \Exception("Anthropic API Error: " . $response->body());
-        }
-
-        $json = $response->json();
-        $content = $json['content'][0]['text'] ?? '';
-        return $this->parseAIResponse($content);
-    }
-
-    private function callDeepSeekAPI($question, $systemPrompt, $historial)
-    {
-        $messages = [];
-        $messages[] = ['role' => 'system', 'content' => $systemPrompt];
-
-        // Historial (DeepSeek usa role 'assistant' vs 'user')
-        foreach ($historial as $msg) {
-            $messages[] = ['role' => $msg['role'], 'content' => $msg['content']];
-        }
-        $messages[] = ['role' => 'user', 'content' => $question];
-
-        $apiKey = env('DEEPSEEK_API_KEY');
-        $baseUrl = env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com');
-        $model = env('DEEPSEEK_MODEL', 'deepseek-chat');
-
-        $response = \Illuminate\Support\Facades\Http::withOptions([
-            'verify' => false, // BYPASS SSL ERROR 77
-        ])->withHeaders([
-                    'Authorization' => "Bearer $apiKey",
-                    'Content-Type' => 'application/json',
-                ])->post("$baseUrl/chat/completions", [
-                    'model' => $model,
-                    'messages' => $messages,
-                    'max_tokens' => 4000,
-                    'temperature' => 0.1,
-                    'stream' => false
-                ]);
-
-        if ($response->failed()) {
-            throw new \Exception("DeepSeek API Error: " . $response->body());
-        }
-
-        $json = $response->json();
-        $content = $json['choices'][0]['message']['content'] ?? '';
-        return $this->parseAIResponse($content);
-    }
-
-    private function parseAIResponse($content)
-    {
-        // Limpiar JSON markdown
-        if (preg_match('/```json(.*?)```/s', $content, $matches)) {
-            $content = trim($matches[1]);
-        }
-
-        // Intentar decodificar
-        $start = strpos($content, '{');
-        $end = strrpos($content, '}');
-
-        if ($start !== false && $end !== false) {
-            $jsonStr = substr($content, $start, $end - $start + 1);
-            $decoded = json_decode($jsonStr, true);
-            if ($decoded)
-                return $decoded;
-        }
-
-        // Fallback si no es JSON válido
-        return ['error' => 'La IA no devolvió un JSON válido.', 'raw' => $content];
     }
 }

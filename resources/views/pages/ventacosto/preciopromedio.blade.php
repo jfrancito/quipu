@@ -236,14 +236,14 @@
 
             <!-- Filtros Slicers Interactivos (excel-slicer-filters) -->
             <div class="row mb-3 align-items-stretch g-2">
-                <!-- 1. Año (Selección Única) -->
+                <!-- 1. AÃ±o (SelecciÃ³n Ãšnica) -->
                 <div class="col-xl-3 col-md-6">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                        <h6 class="filter-title mb-2 flex-shrink-0">Año
+                        <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -255,14 +255,14 @@
                     </div>
                 </div>
 
-                <!-- 2. Empresa (Selección Múltiple) -->
+                <!-- 2. Empresa (SelecciÃ³n MÃºltiple) -->
                 <div class="col-xl-3 col-md-6">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Empresa
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empresa" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -274,14 +274,14 @@
                     </div>
                 </div>
 
-                <!-- 3. Centro (Selección Múltiple) -->
+                <!-- 3. Centro (SelecciÃ³n MÃºltiple) -->
                 <div class="col-xl-3 col-md-6">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Centro
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="centro" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -293,14 +293,14 @@
                     </div>
                 </div>
 
-                <!-- 4. Tipo Cliente (Selección Múltiple) -->
+                <!-- 4. Tipo Cliente (SelecciÃ³n MÃºltiple) -->
                 <div class="col-xl-3 col-md-6">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                         <h6 class="filter-title mb-2 flex-shrink-0">Tipo Cliente
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo_cliente" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="tipo_cliente" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="tipo_cliente" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -352,7 +352,7 @@
             <div class="tab-content" id="pills-tabContent-precio">
                 <!-- ==================== TAB 1: PRECIO PROMEDIO BRUTO ==================== -->
                 <div class="tab-pane fade show active" id="pills-bruto" role="tabpanel">
-                    <!-- Sección 1: Por Sub Familia -->
+                    <!-- SecciÃ³n 1: Por Sub Familia -->
                     <div class="table-section-card">
                         <div class="table-section-header">
                             <h6 class="table-section-title">
@@ -371,7 +371,7 @@
                         </div>
                     </div>
 
-                    <!-- Sección 2: Por Calidad -->
+                    <!-- SecciÃ³n 2: Por Calidad -->
                     <div class="table-section-card">
                         <div class="table-section-header">
                             <h6 class="table-section-title">
@@ -393,7 +393,7 @@
 
                 <!-- ==================== TAB 2: PRECIO PROMEDIO NETO ==================== -->
                 <div class="tab-pane fade" id="pills-neto" role="tabpanel">
-                    <!-- Sección 1: Por Sub Familia Neto -->
+                    <!-- SecciÃ³n 1: Por Sub Familia Neto -->
                     <div class="table-section-card">
                         <div class="table-section-header">
                             <h6 class="table-section-title">
@@ -412,7 +412,7 @@
                         </div>
                     </div>
 
-                    <!-- Sección 2: Por Calidad Neto -->
+                    <!-- SecciÃ³n 2: Por Calidad Neto -->
                     <div class="table-section-card">
                         <div class="table-section-header">
                             <h6 class="table-section-title">
@@ -436,14 +436,7 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <!-- Botón Asistente Inteligente flotante -->
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
+    @include('partials.quipu_ai_drawer')
 @endsection
 
 @push('scripts')

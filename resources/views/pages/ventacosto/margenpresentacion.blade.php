@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Margen Presentación')
-@section('page-title', 'Margen Presentación')
+@section('title', 'Margen PresentaciÃ³n')
+@section('page-title', 'Margen PresentaciÃ³n')
 @section('breadcrumb')
     <div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-between">
-        <h5 class="mb-0">Margen Presentación</h5>
+        <h5 class="mb-0">Margen PresentaciÃ³n</h5>
         <ol class="breadcrumb list-unstyled mt-0 mb-0 p-0">
             <li class="breadcrumb-item d-inline-block position-relative">
                 <a href="{{ url('/') }}" class="d-inline-block position-relative">
@@ -15,7 +15,7 @@
                 Ventas Costo
             </li>
             <li class="breadcrumb-item d-inline-block position-relative">
-                Margen Presentación
+                Margen PresentaciÃ³n
             </li>
         </ol>
     </div>
@@ -127,14 +127,14 @@
         <div class="card-body p-3">
             <!-- FILTROS EN 2 FILAS COMPACTAS -->
             <div class="row g-2 mb-2 align-items-stretch">
-                <!-- 1. Año -->
+                <!-- 1. AÃ±o -->
                 <div class="col-xl-3 col-md-6">
                     <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                        <h6 class="filter-title mb-2 flex-shrink-0">Año
+                        <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -153,7 +153,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -172,7 +172,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empresa" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -191,7 +191,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="sub_familia" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="sub_familia" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="sub_familia" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -215,7 +215,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="centro" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -234,7 +234,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="canal" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -253,7 +253,7 @@
                             <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo_cliente" title="Seleccionar todos">
                                 <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                             </button>
-                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="Selección múltiple">
+                            <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="SelecciÃ³n mÃºltiple">
                                 <i class="material-symbols-outlined fs-6">checklist</i>
                             </button>
                         </h6>
@@ -285,12 +285,12 @@
                 </button>
             </div>
 
-            <!-- Tabla Matriz Árbol Jerárquico: PRESENTACIÓN -> PESO -> CLASE -> PRODUCTO -->
+            <!-- Tabla Matriz Ãrbol JerÃ¡rquico: PRESENTACIÃ“N -> PESO -> CLASE -> PRODUCTO -->
             <div class="table-responsive table-container-horizontal">
                 <table class="table table-bordered align-middle table-matrix" id="tbl-margen-presentacion">
                     <thead class="table-dark">
                         <tr>
-                            <th class="table-sticky-col text-start" style="min-width: 150px;">Presentación</th>
+                            <th class="table-sticky-col text-start" style="min-width: 150px;">PresentaciÃ³n</th>
                             <th class="text-start" style="min-width: 100px;">Peso</th>
                             <th class="text-start" style="min-width: 150px;">Clase</th>
                             <th class="text-start" style="min-width: 250px;">Producto</th>
@@ -316,7 +316,7 @@
                         <tr>
                             <td colspan="20" class="text-center py-4 text-muted">
                                 <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                                <span class="ms-2">Cargando datos de Margen por Presentación...</span>
+                                <span class="ms-2">Cargando datos de Margen por PresentaciÃ³n...</span>
                             </td>
                         </tr>
                     </tbody>
@@ -326,14 +326,7 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <!-- Botón Asistente Inteligente flotante -->
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
+    @include('partials.quipu_ai_drawer')
 @endsection
 
 @push('scripts')

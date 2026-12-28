@@ -158,6 +158,7 @@ Route::middleware(['authaw'])->group(function () {
 	Route::post('/ajax-alertas-chat', [AsistenteInteligenteController::class, 'actionAjaxAlertasProactivas']);
 	Route::post('/ajax-autocomplete-chat', [AsistenteInteligenteController::class, 'actionAjaxAutocomplete']);
 	Route::post('/ajax-chat-feedback', [AsistenteInteligenteController::class, 'actionAjaxFeedback']);
+Route::post('/ajax-sincronizar-asistente-ventas', [AsistenteInteligenteController::class, 'actionAjaxSincronizarDatos']);
 
 
 	//VENTAS COSTO MARGEN

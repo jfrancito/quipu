@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Inventario de Arroz Cáscara')
-@section('page-title', 'Inventario de Arroz Cáscara')
+@section('title', 'Inventario de Arroz CÃ¡scara')
+@section('page-title', 'Inventario de Arroz CÃ¡scara')
 @section('breadcrumb')
     <div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-between">
-        <h5 class="mb-0">Cáscara</h5>
+        <h5 class="mb-0">CÃ¡scara</h5>
         <ol class="breadcrumb list-unstyled mt-0 mb-0 p-0">
             <li class="breadcrumb-item d-inline-block position-relative">
                 <a href="{{ url('/') }}" class="d-inline-block position-relative">
@@ -11,7 +11,7 @@
                 </a>
             </li>
             <li class="breadcrumb-item d-inline-block position-relative">Inventario Comercial</li>
-            <li class="breadcrumb-item d-inline-block position-relative">Cáscara</li>
+            <li class="breadcrumb-item d-inline-block position-relative">CÃ¡scara</li>
         </ol>
     </div>
 @endsection
@@ -27,7 +27,7 @@
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
                 <h4 class="text-primary text-uppercase fw-bold mb-0">
                     <i class="material-symbols-outlined align-middle me-1">grain</i>
-                    Inventario de Arroz Cáscara <span class="fs-6 fw-normal text-muted">(Expresado en Kilos)</span>
+                    Inventario de Arroz CÃ¡scara <span class="fs-6 fw-normal text-muted">(Expresado en Kilos)</span>
                 </h4>
                 <span class="badge bg-primary-transparent text-primary fw-medium px-3 py-2 rounded-pill">
                     <i class="ri-checkbox-circle-line align-middle me-1"></i> Actualizado al: {{ $ultima_actualizacion }}
@@ -40,9 +40,9 @@
                     <div class="row g-2 mb-2">
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Año
+                                <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-anio">
                                     @foreach($anios as $a)
@@ -56,7 +56,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Mes
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-mes">
                                     @foreach($nombresMeses as $numMes => $nomMes)
@@ -68,9 +68,9 @@
 
                         <div class="col-md-4">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Día
+                                <h6 class="filter-title mb-2 flex-shrink-0">DÃ­a
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="dia" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-dia">
                                     @for($d = 1; $d <= 31; $d++)
@@ -84,7 +84,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Familia
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="familia" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="familia" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="familia" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-familia">
                                     @foreach($familias as $f)
@@ -100,7 +100,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Centro
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="centro" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-centro">
                                     @foreach($centros as $c)
@@ -114,7 +114,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Empr. Propietaria
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empr_propietaria" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-empr_propietaria">
                                     @foreach($empresas as $e)
@@ -128,7 +128,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Tipo
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-tipo">
                                     @foreach($tipos as $tp)
@@ -168,7 +168,7 @@
                         <tr>
                             <td colspan="5" class="text-center py-5">
                                 <div class="spinner-border text-primary" role="status"></div>
-                                <p class="mt-2 text-muted">Cargando inventario de arroz cáscara...</p>
+                                <p class="mt-2 text-muted">Cargando inventario de arroz cÃ¡scara...</p>
                             </td>
                         </tr>
                     </tbody>
@@ -179,13 +179,6 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
 @endsection
 
 @push('scripts')

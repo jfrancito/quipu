@@ -68,14 +68,14 @@
             <div class="row mb-4 align-items-stretch">
                 <div class="col-lg-12">
                     <div class="row g-2">
-                        <!-- 1. Año (Selección Única) -->
+                        <!-- 1. AÃ±o (SelecciÃ³n Ãšnica) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Año
+                                <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -87,14 +87,14 @@
                             </div>
                         </div>
 
-                        <!-- 2. Empresa (Selección Múltiple) -->
+                        <!-- 2. Empresa (SelecciÃ³n MÃºltiple) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Empresa
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empresa" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -106,14 +106,14 @@
                             </div>
                         </div>
 
-                        <!-- 3. Mes (Selección Múltiple / Todos) -->
+                        <!-- 3. Mes (SelecciÃ³n MÃºltiple / Todos) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Mes
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -125,14 +125,14 @@
                             </div>
                         </div>
 
-                        <!-- 4. Centro (Selección Múltiple) -->
+                        <!-- 4. Centro (SelecciÃ³n MÃºltiple) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Centro
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="centro" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -144,14 +144,14 @@
                             </div>
                         </div>
 
-                        <!-- 5. Canal (Selección Múltiple) -->
+                        <!-- 5. Canal (SelecciÃ³n MÃºltiple) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Canal
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="canal" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="canal" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -163,14 +163,14 @@
                             </div>
                         </div>
 
-                        <!-- 6. Tipo Cliente (Selección Múltiple) -->
+                        <!-- 6. Tipo Cliente (SelecciÃ³n MÃºltiple) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Tipo Cliente
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo_cliente" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -186,7 +186,7 @@
             </div>
 
 
-            <!-- Barra de Acciones y Controles de Jerarquía -->
+            <!-- Barra de Acciones y Controles de JerarquÃ­a -->
             <div class="row mb-3 align-items-center">
                 <div class="col-md-6 d-flex align-items-center gap-2">
                     <button id="btn-expand-all" class="btn btn-outline-secondary btn-sm">
@@ -207,7 +207,7 @@
                 </div>
             </div>
 
-            <!-- Tabla Jerárquica Margen Marca Mercado -->
+            <!-- Tabla JerÃ¡rquica Margen Marca Mercado -->
             <div class="table-responsive table-container-horizontal mt-2">
                 <table id="tbl-margen-marca" class="table table-bordered align-middle table-hover">
                     <thead class="table-dark">
@@ -217,7 +217,7 @@
                             <th class="text-start" style="min-width: 140px;">MARCA</th>
                             <th class="text-start" style="min-width: 250px;">PRODUCTO</th>
                             <th title="Total Sacos 50kg">T Prd 50kg</th>
-                            <th title="Porcentaje de Participación">% Part</th>
+                            <th title="Porcentaje de ParticipaciÃ³n">% Part</th>
                             <th title="Total Cantidad Unidades">T Prd</th>
                             <th title="Total Venta Bruta S/">TVenta</th>
                             <th title="Precio Venta S/ por Saco 50kg">P Ven Unt50.</th>
@@ -229,8 +229,8 @@
                             <th title="% Margen Operativo">%MargenOp</th>
                             <th title="Total Gasto Venta / Flete">T GastVenta</th>
                             <th title="Total Comisiones de Venta">T Com. Venta</th>
-                            <th title="Margen Después de Gasto S/">MargenDGasto</th>
-                            <th title="% Margen Después de Gasto">%MargDGasto</th>
+                            <th title="Margen DespuÃ©s de Gasto S/">MargenDGasto</th>
+                            <th title="% Margen DespuÃ©s de Gasto">%MargDGasto</th>
                         </tr>
                     </thead>
                     <tbody id="tbody-margen-marca">
@@ -251,14 +251,7 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <!-- Botón Asistente Inteligente flotante -->
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
+    @include('partials.quipu_ai_drawer')
 @endsection
 
 @push('scripts')

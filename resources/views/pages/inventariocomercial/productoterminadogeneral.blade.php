@@ -38,12 +38,12 @@
             <div class="row mb-4 align-items-stretch">
                 <div class="col-lg-12">
                     <div class="row g-2 mb-2">
-                        <!-- 1. Año -->
+                        <!-- 1. AÃ±o -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Año
+                                <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-anio">
                                     @foreach($anios as $a)
@@ -58,7 +58,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Mes
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-mes">
                                     @foreach($nombresMeses as $numMes => $nomMes)
@@ -68,12 +68,12 @@
                             </div>
                         </div>
 
-                        <!-- 3. Día -->
+                        <!-- 3. DÃ­a -->
                         <div class="col-md-4">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Día
+                                <h6 class="filter-title mb-2 flex-shrink-0">DÃ­a
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="dia" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-dia">
                                     @for($d = 1; $d <= 31; $d++)
@@ -88,7 +88,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Familia
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="familia" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="familia" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="familia" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-familia">
                                     @foreach($familias as $f)
@@ -105,7 +105,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Centro
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="centro" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="centro" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-centro">
                                     @foreach($centros as $c)
@@ -120,7 +120,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Empr. Propietaria
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empr_propietaria" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-empr_propietaria">
                                     @foreach($empresas as $e)
@@ -135,7 +135,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">INT / EXT
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="int_ext" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="int_ext" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="int_ext" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-int_ext">
                                     @foreach($intExts as $ie)
@@ -150,7 +150,7 @@
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Tipo
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo" title="Seleccionar todos"><i class="material-symbols-outlined fs-6">filter_alt_off</i></button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="Selección múltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="SelecciÃ³n mÃºltiple"><i class="material-symbols-outlined fs-6">checklist</i></button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-tipo">
                                     @foreach($tipos as $tp)
@@ -163,7 +163,7 @@
                 </div>
             </div>
 
-            <!-- Tarjetas Resumen KPI (TablaDinámica2 del Excel) -->
+            <!-- Tarjetas Resumen KPI (TablaDinÃ¡mica2 del Excel) -->
             <div class="row g-2 mb-4">
                 <div class="col-md-3">
                     <div class="inv-kpi-card">
@@ -232,7 +232,7 @@
             <div class="d-flex justify-content-between align-items-center mb-2 border-top pt-3">
                 <h6 class="text-uppercase fw-bold text-secondary mb-0">
                     <i class="material-symbols-outlined align-middle fs-6 me-1 text-primary">warehouse</i>
-                    Resumen por Tipo / SubFamilia / Centro (Físico y Virtual)
+                    Resumen por Tipo / SubFamilia / Centro (FÃ­sico y Virtual)
                 </h6>
                 <button id="btn-export-pt-empresatipo" class="btn btn-outline-success btn-sm px-3">
                     <i class="material-symbols-outlined align-middle fs-6 me-1">download</i> EXPORTAR RESUMEN
@@ -262,13 +262,6 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
 @endsection
 
 @push('scripts')

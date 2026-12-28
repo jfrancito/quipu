@@ -37,14 +37,14 @@
              <div class="row mb-4 align-items-center">
                 <div class="col-lg-12">
                     <div class="row g-3">
-                        <!-- Año -->
+                        <!-- AÃ±o -->
                         <div class="col-md-3">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Año
+                                <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -63,7 +63,7 @@
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo_cliente" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo_cliente" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -82,7 +82,7 @@
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empresa" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empresa" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -134,14 +134,6 @@
         </div>
     </div>
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-    <div class="floating-container">
-        <!-- Gestión de Asistente Inteligente -->
-        <a href="{{ url('/gestion-de-asistente-inteligente/0NLjo9Mv') }}" class="btn-floating-ai"
-            title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
 @endsection
 
 @push('scripts')

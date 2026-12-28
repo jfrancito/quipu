@@ -43,14 +43,14 @@
             <div class="row mb-4 align-items-stretch">
                 <div class="col-lg-12">
                     <div class="row g-2">
-                        <!-- 1. Año (Selección Única por defecto) -->
+                        <!-- 1. AÃ±o (SelecciÃ³n Ãšnica por defecto) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Año
+                                <h6 class="filter-title mb-2 flex-shrink-0">AÃ±o
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="anio" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="anio" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -62,14 +62,14 @@
                             </div>
                         </div>
 
-                        <!-- 2. Mes (Selección Única por defecto, último mes activo) -->
+                        <!-- 2. Mes (SelecciÃ³n Ãšnica por defecto, Ãºltimo mes activo) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Mes
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="mes" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="mes" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -82,34 +82,34 @@
                             </div>
                         </div>
 
-                        <!-- 3. Día (Selección Única por defecto, último día disponible del corte) -->
+                        <!-- 3. DÃ­a (SelecciÃ³n Ãšnica por defecto, Ãºltimo dÃ­a disponible del corte) -->
                         <div class="col-md-3">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
-                                <h6 class="filter-title mb-2 flex-shrink-0">Día
+                                <h6 class="filter-title mb-2 flex-shrink-0">DÃ­a
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="dia" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-muted" data-filter="dia" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
                                 <div class="filter-scroll d-flex flex-wrap gap-1 filter-buttons" id="filter-dia">
                                     @for($d = 1; $d <= 31; $d++)
                                         <button class="btn btn-outline-primary btn-sm btn-filter {{ in_array($d, $diasActivos, true) ? '' : 'd-none' }}"
-                                            data-value="{{ $d }}" title="Día {{ $d }}">{{ $d }}</button>
+                                            data-value="{{ $d }}" title="DÃ­a {{ $d }}">{{ $d }}</button>
                                     @endfor
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 4. Empresa Propietaria (Selección Múltiple por defecto) -->
+                        <!-- 4. Empresa Propietaria (SelecciÃ³n MÃºltiple por defecto) -->
                         <div class="col-md-3">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Empr. Propietaria
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="empr_propietaria" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="empr_propietaria" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -121,14 +121,14 @@
                             </div>
                         </div>
 
-                        <!-- 5. Tipo de Almacén (Selección Múltiple, FISICO preseleccionado por defecto) -->
+                        <!-- 5. Tipo de AlmacÃ©n (SelecciÃ³n MÃºltiple, FISICO preseleccionado por defecto) -->
                         <div class="col-md-2">
                             <div class="filter-box p-2 border rounded h-100 d-flex flex-column">
                                 <h6 class="filter-title mb-2 flex-shrink-0">Tipo
                                     <button class="btn btn-sm btn-link p-0 float-end clear-filter ms-2" data-filter="tipo" title="Seleccionar todos">
                                         <i class="material-symbols-outlined fs-6">filter_alt_off</i>
                                     </button>
-                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="Selección múltiple">
+                                    <button class="btn btn-sm btn-link p-0 float-end toggle-multiselect text-primary" data-filter="tipo" title="SelecciÃ³n mÃºltiple">
                                         <i class="material-symbols-outlined fs-6">checklist</i>
                                     </button>
                                 </h6>
@@ -187,14 +187,6 @@
     </div>
 
     <input type="hidden" id="token" value="{{ csrf_token() }}">
-
-    <!-- Botón Asistente Inteligente flotante -->
-    <div class="floating-container">
-        <a href="{{ url('/gestion-de-asistente-inteligente/' . $idopcion) }}" class="btn-floating-ai" title="Asistente Inteligente">
-            <i class="bi bi-robot"></i>
-            <span>Asistente Inteligente</span>
-        </a>
-    </div>
 @endsection
 
 @push('scripts')

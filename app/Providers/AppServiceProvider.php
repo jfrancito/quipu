@@ -55,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
 
         Schema::defaultStringLength(191);
         View::share('carpeta', '/quipu');
-        View::share('version', '22.10.201');
+        View::share('version', '22.10.205');
         View::share('vapp', '2025.09.03.21');
         Blade::componentNamespace('App\\View\\Components\\Form', 'form');
     }
