@@ -269,11 +269,11 @@ $(document).ready(function () {
             yearObj.totalH += h;
             yearObj.totalImp += imp;
 
-            if (!yearObj.centros[c]) yearObj.centros[c] = { totalH: 0, totalImp: 0, zones: [] };
+            if (!yearObj.centros[c]) yearObj.centros[c] = { totalH: 0, totalImp: 0, empresas: [] };
             const centerObj = yearObj.centros[c];
             centerObj.totalH += h;
             centerObj.totalImp += imp;
-            centerObj.zones.push(item);
+            centerObj.empresas.push(item);
         });
 
         Object.keys(grouped).sort((a, b) => b - a).forEach((year, yIdx) => {
@@ -287,8 +287,8 @@ $(document).ready(function () {
                     <td class="sticky-col-2 border-end-dark"></td>
                     <td class="sticky-col-3 border-end-dark text-center"><span class="badge bg-light text-dark border">AÑO</span></td>
                     <td class="text-end fw-bold text-primary-value bg-metric-h">${formatNumber(yPUnit, 2)}</td>
-                    <td class="text-end fw-bold">${formatNumber(yearObj.totalH)}</td>
-                    <td class="text-end fw-bold">${formatNumber(yearObj.totalImp)}</td>
+                    <td class="text-end fw-bold">${formatNumber(yearObj.totalH, 0)}</td>
+                    <td class="text-end fw-bold">${formatNumber(yearObj.totalImp, 0)}</td>
                 </tr>
             `);
 
@@ -298,29 +298,30 @@ $(document).ready(function () {
                 const centerId = `${yearId}-c-${cIdx}`;
 
                 $tbody.append(`
-                    <tr class="variedad-group toggle-row ${yearId}" data-target=".${centerId}" style="cursor: pointer; display: none;">
+                    <tr class="variedad-group toggle-row ${yearId}" data-target=".${centerId}" style="cursor: pointer;">
                         <td class="sticky-col-1 border-end-dark"></td>
                         <td class="sticky-col-2 border-end-dark fw-semibold"><i class="material-symbols-outlined fs-6 align-middle exp-icon">expand_more</i> ${centerName}</td>
                         <td class="sticky-col-3 border-end-dark text-center"><span class="badge bg-light text-dark border">CENTRO</span></td>
                         <td class="text-end text-primary-value">${formatNumber(cPUnit, 2)}</td>
-                        <td class="text-end">${formatNumber(centerObj.totalH)}</td>
-                        <td class="text-end">${formatNumber(centerObj.totalImp)}</td>
+                        <td class="text-end">${formatNumber(centerObj.totalH, 0)}</td>
+                        <td class="text-end">${formatNumber(centerObj.totalImp, 0)}</td>
                     </tr>
                 `);
 
-                centerObj.zones.forEach(item => {
+                centerObj.empresas.forEach(item => {
                     const iH = parseFloat(item.total_peso_humedo) || 0;
                     const iImp = parseFloat(item.total_importe) || 0;
                     const iPUnit = iH > 0 ? iImp / iH : 0;
+                    const empresaNombre = item.empresa_nombre || 'SIN EMPRESA';
 
                     $tbody.append(`
-                        <tr class="child-row ${centerId} dbl-click-export" data-centro="${centerName}" data-zona="${item.zona_comercial}" data-anio="${year}" title="Doble clic para ver detalle" style="display: none;">
+                        <tr class="child-row ${centerId} dbl-click-export" data-centro="${centerName}" data-empresa="${empresaNombre}" data-anio="${year}" title="Doble clic para ver detalle">
                             <td class="sticky-col-1 border-end-dark"></td>
                             <td class="sticky-col-2 border-end-dark"></td>
-                            <td class="sticky-col-3 border-end-dark ps-3 text-muted-value">${item.zona_comercial || 'SIN ZONA'}</td>
+                            <td class="sticky-col-3 border-end-dark ps-3 text-muted-value">${empresaNombre}</td>
                             <td class="text-end text-primary-value">${formatNumber(iPUnit, 2)}</td>
-                            <td class="text-end text-muted-value">${formatNumber(iH)}</td>
-                            <td class="text-end text-muted-value">${formatNumber(iImp)}</td>
+                            <td class="text-end text-muted-value">${formatNumber(iH, 0)}</td>
+                            <td class="text-end text-muted-value">${formatNumber(iImp, 0)}</td>
                         </tr>
                     `);
                 });
@@ -329,8 +330,8 @@ $(document).ready(function () {
 
         const gPUnit = gH > 0 ? gImp / gH : 0;
         $('#total-p-unt-h').text(formatNumber(gPUnit, 2));
-        $('#total-peso-h').text(formatNumber(gH));
-        $('#total-compra').text(formatNumber(gImp));
+        $('#total-peso-h').text(formatNumber(gH, 0));
+        $('#total-compra').text(formatNumber(gImp, 0));
 
         attachTableEvents('tbl-precio-zona');
     }
@@ -472,13 +473,13 @@ $(document).ready(function () {
             }
         });
 
-        // Initialize: everything collapsed
-        $(`#${tableId} .toggle-row`).addClass('collapsed').find('.exp-icon').text('chevron_right');
-        $(`#${tableId} .variedad-group, #${tableId} .child-row`).hide();
+        // Initialize: expanded by default so Año -> Centro -> Empresa is visible immediately like Excel
+        $(`#${tableId} .toggle-row`).removeClass('collapsed').find('.exp-icon').text('expand_more');
+        $(`#${tableId} .variedad-group, #${tableId} .child-row`).show();
 
         $(`#${tableId} tbody tr`).off('dblclick').on('dblclick', function () {
             const d = $(this).data();
-            exportToExcel(d.centro, d.anio, d.zona);
+            exportToExcel(d.centro, d.anio, d.empresa);
         });
     }
 
@@ -498,7 +499,7 @@ $(document).ready(function () {
         });
     }
 
-    function exportToExcel(centro = null, anio = null, zona = null) {
+    function exportToExcel(centro = null, anio = null, empresa = null) {
         const url = window.baseUrl + '/ajax-exportar-detalle-precio-zona';
         const isAllCentros = filters.centro.length === $('#filter-centro .btn-filter').length;
         const isAllMeses = filters.mes.length === $('#filter-mes .btn-filter').length;
@@ -510,14 +511,14 @@ $(document).ready(function () {
             centro_filtro: isAllCentros ? '' : filters.centro.join(','),
             anio_clic: anio,
             centro: centro,
-            zona: zona,
+            empresa: empresa,
             _token: $('#token').val()
         });
         window.location.href = url + '?' + params;
     }
 
     function formatNumber(num, decimals = 2) { return num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }); }
-    function resetTotals() { $('#total-p-unt-h, #total-peso-h, #total-compra').text('0.00'); }
+    function resetTotals() { $('#total-p-unt-h').text('0.00'); $('#total-peso-h, #total-compra').text('0'); }
 
     // Export Toggles
     setupExportButton('btn-export-price-zona', 'tbl-precio-zona', 'resumen_precio_zona');

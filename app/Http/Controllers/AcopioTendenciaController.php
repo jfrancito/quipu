@@ -61,6 +61,7 @@ class AcopioTendenciaController extends Controller
 
             // Daily data for Chart 1
             $dailyQuery = DB::table('acopio_arroz_raw')
+                ->whereNotNull('dia_numero_compra')
                 ->select(
                     'dia_numero_compra',
                     DB::raw('SUM(importe_total_compra) as total_importe'),
@@ -85,6 +86,7 @@ class AcopioTendenciaController extends Controller
 
             // Monthly data for Chart 2
             $monthlyQuery = DB::table('acopio_arroz_raw')
+                ->whereNotNull('mes_numero_compra')
                 ->select(
                     'mes_numero_compra',
                     DB::raw('SUM(importe_total_compra) as total_importe'),

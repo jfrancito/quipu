@@ -73,7 +73,7 @@ class AcopioPrecioZonaController extends Controller
             ->select(
                 'anio_compra',
                 'centro_acopio_nombre',
-                'zona_comercial',
+                'empresa_nombre',
                 DB::raw('SUM(peso_humedo_kg) as total_peso_humedo'),
                 DB::raw('SUM(importe_total_compra) as total_importe')
             )
@@ -89,10 +89,10 @@ class AcopioPrecioZonaController extends Controller
                 $values = is_array($centro) ? $centro : array_filter(explode(',', $centro));
                 return empty($values) ? $q : $q->whereIn('centro_acopio_nombre', $values);
             })
-            ->groupBy('anio_compra', 'centro_acopio_nombre', 'zona_comercial')
+            ->groupBy('anio_compra', 'centro_acopio_nombre', 'empresa_nombre')
             ->orderBy('anio_compra', 'desc')
             ->orderBy('centro_acopio_nombre')
-            ->orderBy('zona_comercial');
+            ->orderBy('empresa_nombre');
 
         $data = $query->get();
         return response()->json($data);
@@ -107,6 +107,7 @@ class AcopioPrecioZonaController extends Controller
         // Especificos del clic
         $anio_clic = $request->input('anio_clic');
         $centro = $request->input('centro');
+        $empresa = $request->input('empresa');
         $zona = $request->input('zona');
 
         $query = DB::table('acopio_arroz_raw')
@@ -127,6 +128,9 @@ class AcopioPrecioZonaController extends Controller
             })
             ->when($centro, function ($q) use ($centro) {
                 return $q->where('centro_acopio_nombre', $centro);
+            })
+            ->when($empresa, function ($q) use ($empresa) {
+                return $q->where('empresa_nombre', $empresa);
             })
             ->when($zona, function ($q) use ($zona) {
                 return $q->where('zona_comercial', $zona);

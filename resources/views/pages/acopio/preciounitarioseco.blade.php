@@ -51,6 +51,171 @@
         .filter-box {
             min-height: 90px;
         }
+
+        /* Premium Day-Banding for #tbl-pu-seco */
+        #tbl-pu-seco {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        #tbl-pu-seco .sticky-col-1 {
+            min-width: 135px !important;
+            width: 135px !important;
+            white-space: nowrap;
+        }
+
+        #tbl-pu-seco .sticky-col-2 {
+            left: 135px !important;
+            min-width: 115px !important;
+            white-space: nowrap;
+        }
+
+        /* Top day header row */
+        #tbl-pu-seco thead tr#header-days th.day-head-odd {
+            background: #f8fafc !important;
+            color: #0f2544 !important;
+            border-top: 3px solid #0f2544 !important;
+            border-bottom: 1px solid #cbd5e1 !important;
+            padding: 8px 6px !important;
+        }
+
+        #tbl-pu-seco thead tr#header-days th.day-head-even {
+            background: #eaf1fb !important;
+            color: #1e3a8a !important;
+            border-top: 3px solid #2563eb !important;
+            border-bottom: 1px solid #bfdbfe !important;
+            padding: 8px 6px !important;
+        }
+
+        #tbl-pu-seco thead tr#header-days th.day-head-total {
+            background: #fef9ec !important;
+            color: #854d0e !important;
+            border-top: 3px solid #c9973e !important;
+            border-left: 2px solid #94a3b8 !important;
+            border-bottom: 1px solid #e5d5a7 !important;
+            padding: 8px 8px !important;
+        }
+
+        #tbl-pu-seco thead tr#header-days th .day-num {
+            font-size: 0.85rem;
+            font-weight: 700;
+            line-height: 1.1;
+            display: block;
+        }
+
+        #tbl-pu-seco thead tr#header-days th .day-wk {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            opacity: 0.72;
+            display: block;
+            margin-top: 2px;
+        }
+
+        #tbl-pu-seco thead tr#header-days th.is-weekend .day-wk {
+            color: #b45309;
+            opacity: 1;
+        }
+
+        /* Metric sub-header row */
+        #tbl-pu-seco thead tr#header-metrics th {
+            white-space: nowrap;
+            font-size: 0.68rem !important;
+            letter-spacing: 0.02em;
+            padding: 6px 5px !important;
+        }
+
+        #tbl-pu-seco thead tr#header-metrics th.day-odd {
+            background: #f8fafc !important;
+            color: #475569 !important;
+        }
+
+        #tbl-pu-seco thead tr#header-metrics th.day-even {
+            background: #eaf1fb !important;
+            color: #1e40af !important;
+        }
+
+        #tbl-pu-seco thead tr#header-metrics th.day-total {
+            background: #fef9ec !important;
+            color: #854d0e !important;
+        }
+
+        #tbl-pu-seco thead tr#header-metrics th.col-pus {
+            font-weight: 700 !important;
+            color: #0f766e !important;
+        }
+
+        /* Body alternating day columns */
+        #tbl-pu-seco tbody tr.child-row td.day-odd {
+            background-color: #ffffff !important;
+        }
+
+        #tbl-pu-seco tbody tr.child-row td.day-odd.col-pus {
+            background-color: #f6fcf9 !important;
+        }
+
+        #tbl-pu-seco tbody tr.child-row td.day-even {
+            background-color: #f2f7fd !important;
+        }
+
+        #tbl-pu-seco tbody tr.child-row td.day-even.col-pus {
+            background-color: #e6f4f1 !important;
+        }
+
+        #tbl-pu-seco tbody tr.child-row td.day-total {
+            background-color: #fffdf5 !important;
+        }
+
+        /* Center summary row keeps day banding with slightly deeper tone */
+        #tbl-pu-seco tbody tr.centro-group td.day-odd {
+            background-color: #f1f5f9 !important;
+        }
+
+        #tbl-pu-seco tbody tr.centro-group td.day-odd.col-pus {
+            background-color: #e6f5ee !important;
+        }
+
+        #tbl-pu-seco tbody tr.centro-group td.day-even {
+            background-color: #e2ecf9 !important;
+        }
+
+        #tbl-pu-seco tbody tr.centro-group td.day-even.col-pus {
+            background-color: #d7eee9 !important;
+        }
+
+        #tbl-pu-seco tbody tr.centro-group td.day-total {
+            background-color: #fef3c7 !important;
+        }
+
+        /* Subtle hover highlight */
+        #tbl-pu-seco tbody tr.child-row:hover td:not(.sticky-col-1):not(.sticky-col-2) {
+            filter: brightness(0.96);
+        }
+
+        /* Crisp vertical divider between days */
+        #tbl-pu-seco th.day-end,
+        #tbl-pu-seco td.day-end {
+            border-right: 2px solid #cbd5e1 !important;
+        }
+
+        #tbl-pu-seco th.day-total-start,
+        #tbl-pu-seco td.day-total-start {
+            border-left: 2px solid #94a3b8 !important;
+        }
+
+        /* Footer day banding */
+        #tbl-pu-seco tfoot td.day-odd {
+            background-color: #f1f5f9 !important;
+        }
+
+        #tbl-pu-seco tfoot td.day-even {
+            background-color: #e2ecf9 !important;
+        }
+
+        #tbl-pu-seco tfoot td.day-total {
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+        }
     </style>
 @endpush
 @section('content')

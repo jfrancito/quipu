@@ -9,6 +9,7 @@ use App\Http\Controllers\AcopioPrecioUnitarioHumedoController;
 use App\Http\Controllers\AcopioPromedioIHController;
 use App\Http\Controllers\AcopioPrecioUnitarioSecoController;
 use App\Http\Controllers\AcopioTendenciaController;
+use App\Http\Controllers\AcopioResumenMsfController;
 use App\Http\Controllers\AcopioDashboardController;
 use App\Http\Controllers\VentasPorMesController;
 use App\Http\Controllers\AsistenteInteligenteController;
@@ -117,6 +118,12 @@ Route::middleware(['authaw'])->group(function () {
 
 	//PROMEDIO I-H
 	Route::any('/gestion-de-promedio-i-h/{idopcion}', [AcopioPromedioIHController::class, 'actionListarPromedioIH']);
+
+// ACOPIO - RESUMEN MSF (03 Resumen-MSF)
+Route::any('/gestion-de-resumen-msf/{idopcion}', [AcopioResumenMsfController::class, 'actionListarResumenMsf']);
+Route::any('/ajax-filtros-dependientes-resumen-msf', [AcopioResumenMsfController::class, 'actionAjaxFiltrosDependientes']);
+Route::any('/ajax-listado-resumen-msf', [AcopioResumenMsfController::class, 'actionAjaxListarResumenMsf']);
+Route::any('/ajax-exportar-detalle-resumen-msf', [AcopioResumenMsfController::class, 'actionExportarDetalleResumenMsf']);
 	Route::any('/ajax-listado-promedio-i-h', [AcopioPromedioIHController::class, 'actionAjaxListarPromedioIH']);
 	Route::any('/ajax-filtros-dependientes-promedioih', [AcopioPromedioIHController::class, 'actionAjaxFiltrosDependientes']);
 	Route::any('/ajax-exportar-detalle-promedio-ih', [AcopioPromedioIHController::class, 'actionExportarDetallePromedioIH']);

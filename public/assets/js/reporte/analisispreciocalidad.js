@@ -233,7 +233,15 @@ $(document).ready(function () {
             return;
         }
 
-        const selectedQualities = filters.calidad.sort();
+        const qualityOrder = ['EXTRA', 'SUPERIOR', 'CORRIENTE', 'POPULAR'];
+        const selectedQualities = [...filters.calidad].sort((a, b) => {
+            const idxA = qualityOrder.indexOf(a.toUpperCase());
+            const idxB = qualityOrder.indexOf(b.toUpperCase());
+            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+            if (idxA !== -1) return -1;
+            if (idxB !== -1) return 1;
+            return a.localeCompare(b);
+        });
         selectedQualities.forEach(q => {
             $headerQuals.append(`<th colspan="2" class="text-center border-start border-white-50">${q}</th>`);
             if (metricType === 'peso') {
@@ -245,7 +253,11 @@ $(document).ready(function () {
 
         // Totals Column
         $headerQuals.append(`<th colspan="2" class="text-center opacity-75">T. GRAL</th>`);
-        $headerMetrics.append(`<th class="fs-10 text-center" style="width:80px;">Húmedo</th><th class="fs-10 text-center" style="width:80px;">Seco</th>`);
+        if (metricType === 'peso') {
+            $headerMetrics.append(`<th class="fs-10 text-center" style="width:80px;">Húmedo</th><th class="fs-10 text-center" style="width:80px;">Seco</th>`);
+        } else {
+            $headerMetrics.append(`<th class="fs-10 text-center" style="width:80px;">P. Unit. H</th><th class="fs-10 text-center" style="width:80px;">P. Unit. S</th>`);
+        }
 
         const organized = {}; // { year: { month: { quality: { h, s, imp } } } }
         data.forEach(item => {
@@ -276,7 +288,7 @@ $(document).ready(function () {
                 yH_total += qH; yS_total += qS; yImp_total += qImp;
 
                 if (metricType === 'peso') {
-                    yearRow += `<td class="text-end fw-bold bg-metric-h dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(qH)}</td><td class="text-end fw-bold border-end bg-metric-s dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(qS)}</td>`;
+                    yearRow += `<td class="text-end fw-bold bg-metric-h dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(qH, 0)}</td><td class="text-end fw-bold border-end bg-metric-s dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(qS, 2)}</td>`;
                 } else {
                     const puH = qH > 0 ? qImp / qH : 0, puS = qS > 0 ? qImp / qS : 0;
                     yearRow += `<td class="text-end text-primary-value bg-metric-h dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(puH, 2)}</td><td class="text-end text-primary-value border-end bg-metric-s dbl-click-export" data-anio="${year}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(puS, 2)}</td>`;
@@ -284,7 +296,7 @@ $(document).ready(function () {
             });
 
             if (metricType === 'peso') {
-                yearRow += `<td class="text-end fw-bold dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yH_total)}</td><td class="text-end fw-bold dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yS_total)}</td>`;
+                yearRow += `<td class="text-end fw-bold dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yH_total, 0)}</td><td class="text-end fw-bold dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yS_total, 2)}</td>`;
             } else {
                 const yPuH = yH_total > 0 ? yImp_total / yH_total : 0, yPuS = yS_total > 0 ? yImp_total / yS_total : 0;
                 yearRow += `<td class="text-end text-primary-value dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yPuH, 2)}</td><td class="text-end text-primary-value dbl-click-export" data-anio="${year}" title="Doble clic para ver detalle">${formatNumber(yPuS, 2)}</td>`;
@@ -299,7 +311,7 @@ $(document).ready(function () {
                 selectedQualities.forEach(q => { if (organized[year][m] && organized[year][m][q]) hasData = true; });
                 if (!hasData) continue;
 
-                let monthRow = `<tr class="child-row ${yearId}" style="display: none;">`;
+                let monthRow = `<tr class="child-row ${yearId}">`;
                 monthRow += `<td class="sticky-col-1 border-end-dark"></td>`;
                 monthRow += `<td class="sticky-col-2 border-end-dark ps-3 text-muted-value">${monthNames[m]}</td>`;
 
@@ -307,7 +319,7 @@ $(document).ready(function () {
                     const d = (organized[year][m] && organized[year][m][q]) || { h: 0, s: 0, imp: 0 };
                     mH_total += d.h; mS_total += d.s; mImp_total += d.imp;
                     if (metricType === 'peso') {
-                        monthRow += `<td class="text-end text-muted-value dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(d.h)}</td><td class="text-end text-muted-value border-end dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(d.s)}</td>`;
+                        monthRow += `<td class="text-end text-muted-value dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(d.h, 0)}</td><td class="text-end text-muted-value border-end dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(d.s, 2)}</td>`;
                     } else {
                         const puH = d.h > 0 ? d.imp / d.h : 0, puS = d.s > 0 ? d.imp / d.s : 0;
                         monthRow += `<td class="text-end text-primary-value dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(puH, 2)}</td><td class="text-end text-primary-value border-end dbl-click-export" data-anio="${year}" data-mes="${m}" data-calidad="${q}" title="Doble clic para ver detalle">${formatNumber(puS, 2)}</td>`;
@@ -315,7 +327,7 @@ $(document).ready(function () {
                 });
 
                 if (metricType === 'peso') {
-                    monthRow += `<td class="text-end opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mH_total)}</td><td class="text-end opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mS_total)}</td>`;
+                    monthRow += `<td class="text-end opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mH_total, 0)}</td><td class="text-end opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mS_total, 2)}</td>`;
                 } else {
                     const mPuH = mH_total > 0 ? mImp_total / mH_total : 0, mPuS = mS_total > 0 ? mImp_total / mS_total : 0;
                     monthRow += `<td class="text-end text-primary-value opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mPuH, 2)}</td><td class="text-end text-primary-value opacity-75 dbl-click-export" data-anio="${year}" data-mes="${m}" title="Doble clic para ver detalle">${formatNumber(mPuS, 2)}</td>`;
@@ -335,7 +347,7 @@ $(document).ready(function () {
             footH_total += qH; footS_total += qS; footImp_total += qImp;
 
             if (metricType === 'peso') {
-                footRow += `<td class="text-end">${formatNumber(qH)}</td><td class="text-end opacity-75 border-end">${formatNumber(qS)}</td>`;
+                footRow += `<td class="text-end">${formatNumber(qH, 0)}</td><td class="text-end opacity-75 border-end">${formatNumber(qS, 2)}</td>`;
             } else {
                 const puH = qH > 0 ? qImp / qH : 0, puS = qS > 0 ? qImp / qS : 0;
                 footRow += `<td class="text-end">${formatNumber(puH, 2)}</td><td class="text-end opacity-75 border-end">${formatNumber(puS, 2)}</td>`;
@@ -343,7 +355,7 @@ $(document).ready(function () {
         });
 
         if (metricType === 'peso') {
-            footRow += `<td class="text-end fw-bold">${formatNumber(footH_total)}</td><td class="text-end fw-bold">${formatNumber(footS_total)}</td>`;
+            footRow += `<td class="text-end fw-bold">${formatNumber(footH_total, 0)}</td><td class="text-end fw-bold">${formatNumber(footS_total, 2)}</td>`;
         } else {
             const gPuH = footH_total > 0 ? footImp_total / footH_total : 0, gPuS = footS_total > 0 ? footImp_total / footS_total : 0;
             footRow += `<td class="text-end fw-bold">${formatNumber(gPuH, 2)}</td><td class="text-end fw-bold">${formatNumber(gPuS, 2)}</td>`;
@@ -370,9 +382,9 @@ $(document).ready(function () {
             }
         });
 
-        // Initialize: everything collapsed
-        $(`#${tableId} .toggle-row`).addClass('collapsed').find('.exp-icon').text('chevron_right');
-        $(`#${tableId} .child-row`).hide();
+        // Initialize: expanded by default so monthly rows match Excel immediately
+        $(`#${tableId} .toggle-row`).removeClass('collapsed').find('.exp-icon').text('expand_more');
+        $(`#${tableId} .child-row`).show();
 
         $(`#${tableId} .dbl-click-export`).off('dblclick').on('dblclick', function (e) {
             e.stopPropagation();

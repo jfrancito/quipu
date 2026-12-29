@@ -274,25 +274,33 @@ $(function () {
 
         // 1. Render Headers
         let headDays = `<th rowspan="2" class="sticky-col-1 border-end-dark text-nowrap">CENTRO ACUMULADO</th>`;
-        headDays += `<th rowspan="2" class="sticky-col-2 border-end-dark">VARIEDAD</th>`;
+        headDays += `<th rowspan="2" class="sticky-col-2 border-end-dark text-nowrap">VARIEDAD</th>`;
 
         let headMetrics = '';
         for (let d = 1; d <= maxDay; d++) {
-            const label = showWeekdays ? `${d}<br><small class="opacity-75">${weekdayNames[d]}</small>` : d;
-            headDays += `<th colspan="3" class="text-center border-start border-white-50">${label}</th>`;
+            const isEven = (d % 2 === 0);
+            const dayBand = isEven ? 'day-even' : 'day-odd';
+            const headBand = isEven ? 'day-head-even' : 'day-head-odd';
+            const wk = showWeekdays ? weekdayNames[d] : '';
+            const isWeekend = (wk.startsWith('S') || wk.startsWith('D')) ? ' is-weekend' : '';
+            const label = showWeekdays
+                ? `<span class="day-num">${d}</span><span class="day-wk">${wk}</span>`
+                : `<span class="day-num">${d}</span>`;
+
+            headDays += `<th colspan="3" class="text-center ${headBand} day-end${isWeekend}">${label}</th>`;
             headMetrics += `
-                <th class="fs-10 text-center bg-metric-s" style="width:45px; min-width:45px;">P. Unit. S</th>
-                <th class="fs-9 text-center opacity-75" style="width:40px; min-width:40px;">Min</th>
-                <th class="fs-9 text-center border-end opacity-75" style="width:40px; min-width:40px;">Max</th>
+                <th class="text-center ${dayBand} col-pus" style="min-width:54px;" title="Precio Unitario Seco">P.U. S</th>
+                <th class="text-center ${dayBand}" style="min-width:46px;" title="Precio Mínimo Seco">Min</th>
+                <th class="text-center ${dayBand} day-end" style="min-width:46px;" title="Precio Máximo Seco">Max</th>
             `;
         }
 
         // Add TOTAL header column
-        headDays += `<th colspan="3" class="text-center border-start border-success bg-success-transparent text-success">TOTAL PROMEDIO</th>`;
+        headDays += `<th colspan="3" class="text-center day-head-total day-total-start">TOTAL PROMEDIO</th>`;
         headMetrics += `
-            <th class="fs-10 text-center bg-metric-s fw-bold" style="width:45px; min-width:45px;">P. Unit. S</th>
-            <th class="fs-9 text-center opacity-75" style="width:40px; min-width:40px;">Min</th>
-            <th class="fs-9 text-center border-end opacity-75" style="width:40px; min-width:40px;">Max</th>
+            <th class="text-center day-total day-total-start col-pus" style="min-width:56px;" title="Precio Unitario Seco Promedio">P.U. S</th>
+            <th class="text-center day-total" style="min-width:48px;">Min</th>
+            <th class="text-center day-total" style="min-width:48px;">Max</th>
         `;
 
         $headerDays.append(headDays);
@@ -379,21 +387,22 @@ $(function () {
             centerRow += `<td class="sticky-col-2 border-end-dark text-center"><span class="badge bg-light text-dark border">CENTRO</span></td>`;
 
             for (let d = 1; d <= maxDay; d++) {
+                const dayBand = (d % 2 === 0) ? 'day-even' : 'day-odd';
                 const t = centerData.dayTotals[d];
                 const avg = t.s > 0 ? t.imp / t.s : 0;
                 centerRow += `
-                    <td class="text-end text-success bg-metric-s fw-semibold">${avg > 0 ? formatNumber(avg, 2) : '-'}</td>
-                    <td class="text-end text-muted-value">${t.min !== Infinity ? formatNumber(t.min, 2) : '-'}</td>
-                    <td class="text-end text-muted-value border-end">${t.max !== -Infinity ? formatNumber(t.max, 2) : '-'}</td>
+                    <td class="text-end text-success fw-semibold ${dayBand} col-pus">${avg > 0 ? formatNumber(avg, 2) : '-'}</td>
+                    <td class="text-end text-muted-value ${dayBand}">${t.min !== Infinity ? formatNumber(t.min, 2) : '-'}</td>
+                    <td class="text-end text-muted-value ${dayBand} day-end">${t.max !== -Infinity ? formatNumber(t.max, 2) : '-'}</td>
                 `;
             }
             // Center Total Column
             const cStrSum = centerData.totals;
             const cAvg = cStrSum.s > 0 ? cStrSum.imp / cStrSum.s : 0;
             centerRow += `
-                <td class="text-end fw-bold text-success bg-metric-s">${cAvg > 0 ? formatNumber(cAvg, 2) : '-'}</td>
-                <td class="text-end text-muted-value fw-bold">${cStrSum.min !== Infinity ? formatNumber(cStrSum.min, 2) : '-'}</td>
-                <td class="text-end text-muted-value border-end fw-bold">${cStrSum.max !== -Infinity ? formatNumber(cStrSum.max, 2) : '-'}</td>
+                <td class="text-end fw-bold text-success day-total day-total-start col-pus">${cAvg > 0 ? formatNumber(cAvg, 2) : '-'}</td>
+                <td class="text-end text-muted-value fw-bold day-total">${cStrSum.min !== Infinity ? formatNumber(cStrSum.min, 2) : '-'}</td>
+                <td class="text-end text-muted-value fw-bold day-total">${cStrSum.max !== -Infinity ? formatNumber(cStrSum.max, 2) : '-'}</td>
             `;
             centerRow += `</tr>`;
             $tbody.append(centerRow);
@@ -406,19 +415,20 @@ $(function () {
                 varRow += `<td class="sticky-col-2 border-end-dark fw-medium ps-4">${variety}</td>`;
 
                 for (let d = 1; d <= maxDay; d++) {
+                    const dayBand = (d % 2 === 0) ? 'day-even' : 'day-odd';
                     const info = vData.days[d] || { s: 0, imp: 0, min: 0, max: 0 };
                     const puS = info.s > 0 ? info.imp / info.s : 0;
                     varRow += `
-                        <td class="text-end text-success" data-center="${center}" data-variedad="${variety}" data-dia="${d}">${puS > 0 ? formatNumber(puS, 2) : '-'}</td>
-                        <td class="text-end text-muted-value">${info.min > 0 ? formatNumber(info.min, 2) : '-'}</td>
-                        <td class="text-end text-muted-value border-end">${info.max > 0 ? formatNumber(info.max, 2) : '-'}</td>
+                        <td class="text-end text-success fw-medium ${dayBand} col-pus" data-center="${center}" data-variedad="${variety}" data-dia="${d}">${puS > 0 ? formatNumber(puS, 2) : '-'}</td>
+                        <td class="text-end text-muted-value ${dayBand}">${info.min > 0 ? formatNumber(info.min, 2) : '-'}</td>
+                        <td class="text-end text-muted-value ${dayBand} day-end">${info.max > 0 ? formatNumber(info.max, 2) : '-'}</td>
                     `;
                 }
                 const vAvg = vData.totals.s > 0 ? vData.totals.imp / vData.totals.s : 0;
                 varRow += `
-                    <td class="text-end text-success fw-bold">${vAvg > 0 ? formatNumber(vAvg, 2) : '-'}</td>
-                    <td class="text-end text-muted-value">${vData.totals.min !== Infinity ? formatNumber(vData.totals.min, 2) : '-'}</td>
-                    <td class="text-end text-muted-value border-end">${vData.totals.max !== -Infinity ? formatNumber(vData.totals.max, 2) : '-'}</td>
+                    <td class="text-end text-success fw-bold day-total day-total-start col-pus">${vAvg > 0 ? formatNumber(vAvg, 2) : '-'}</td>
+                    <td class="text-end text-muted-value day-total">${vData.totals.min !== Infinity ? formatNumber(vData.totals.min, 2) : '-'}</td>
+                    <td class="text-end text-muted-value day-total">${vData.totals.max !== -Infinity ? formatNumber(vData.totals.max, 2) : '-'}</td>
                 `;
                 varRow += `</tr>`;
                 $tbody.append(varRow);
@@ -429,19 +439,20 @@ $(function () {
         let footerHtml = `<td class="sticky-col-1 fw-bold">TOTAL</td>`;
         footerHtml += `<td class="sticky-col-2 fw-bold border-end-dark">GENERAL</td>`;
         for (let d = 1; d <= maxDay; d++) {
+            const dayBand = (d % 2 === 0) ? 'day-even' : 'day-odd';
             const g = globalDayTotals[d];
             const avg = g.s > 0 ? g.imp / g.s : 0;
             footerHtml += `
-                <td class="text-end fw-bold text-success">${avg > 0 ? formatNumber(avg, 2) : '-'}</td>
-                <td class="text-end opacity-75 fs-9">${g.min !== Infinity ? formatNumber(g.min, 2) : '-'}</td>
-                <td class="text-end opacity-75 fs-9 border-end">${g.max !== -Infinity ? formatNumber(g.max, 2) : '-'}</td>
+                <td class="text-end fw-bold text-success ${dayBand} col-pus">${avg > 0 ? formatNumber(avg, 2) : '-'}</td>
+                <td class="text-end opacity-75 fs-9 ${dayBand}">${g.min !== Infinity ? formatNumber(g.min, 2) : '-'}</td>
+                <td class="text-end opacity-75 fs-9 ${dayBand} day-end">${g.max !== -Infinity ? formatNumber(g.max, 2) : '-'}</td>
             `;
         }
         const gAvg = globalTotals.s > 0 ? globalTotals.imp / globalTotals.s : 0;
         footerHtml += `
-            <td class="text-end fw-extrabold text-success">${gAvg > 0 ? formatNumber(gAvg, 2) : '-'}</td>
-            <td class="text-end opacity-75 fs-9 fw-bold">${globalTotals.min !== Infinity ? formatNumber(globalTotals.min, 2) : '-'}</td>
-            <td class="text-end opacity-75 fs-9 border-end fw-bold">${globalTotals.max !== -Infinity ? formatNumber(globalTotals.max, 2) : '-'}</td>
+            <td class="text-end fw-extrabold text-success day-total day-total-start col-pus">${gAvg > 0 ? formatNumber(gAvg, 2) : '-'}</td>
+            <td class="text-end opacity-75 fs-9 fw-bold day-total">${globalTotals.min !== Infinity ? formatNumber(globalTotals.min, 2) : '-'}</td>
+            <td class="text-end opacity-75 fs-9 fw-bold day-total">${globalTotals.max !== -Infinity ? formatNumber(globalTotals.max, 2) : '-'}</td>
         `;
         $tfoot.append(footerHtml);
 

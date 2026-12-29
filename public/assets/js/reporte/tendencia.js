@@ -255,36 +255,79 @@ $(function () {
         const pUnitS = [];
         const pUnitM = [];
 
-        data.forEach(item => {
+        const sorted = [...(data || [])].sort((a, b) => Number(a.dia_numero_compra) - Number(b.dia_numero_compra));
+
+        sorted.forEach(item => {
+            const dia = parseInt(item.dia_numero_compra, 10);
+            if (!dia) return;
+
             const totalH = parseFloat(item.total_peso_humedo) || 0;
             const totalS = parseFloat(item.total_peso_seco) || 0;
             const totalImp = parseFloat(item.total_importe) || 0;
             const totalCompPond = parseFloat(item.total_compra_ponderada) || 0;
 
-            days.push(item.dia_numero_compra);
+            days.push(String(dia));
             pUnitH.push(totalH > 0 ? parseFloat((totalImp / totalH).toFixed(2)) : null);
             pUnitS.push(totalS > 0 ? parseFloat((totalImp / totalS).toFixed(2)) : null);
-            pUnitM.push(totalH > 0 ? parseFloat((totalCompPond / totalH).toFixed(2)) : null);
+            pUnitM.push(totalH > 0 && totalCompPond > 0 ? parseFloat((totalCompPond / totalH).toFixed(2)) : null);
         });
 
+        const hasM = pUnitM.some(v => v !== null && v > 0);
+        const series = [
+            { name: 'P Unt H', data: pUnitH },
+            { name: 'P Unt S', data: pUnitS }
+        ];
+        if (hasM) {
+            series.push({ name: 'P Unt M', data: pUnitM });
+        }
+
         const options = {
-            series: [
-                { name: 'P Unt H', data: pUnitH },
-                { name: 'P Unt S', data: pUnitS },
-                { name: 'P Unt M', data: data.some(i => i.total_compra_ponderada > 0) ? pUnitM : [] }
-            ],
-            chart: { type: 'line', height: 400, zoom: { enabled: false } },
-            colors: ['#007bff', '#ff7d05', '#6c757d'],
-            stroke: { curve: 'straight', width: 3 },
-            markers: { size: 4 },
-            xaxis: { type: 'category', categories: days, title: { text: 'Día' } },
+            series: series,
+            chart: {
+                type: 'line',
+                height: 400,
+                zoom: { enabled: false },
+                toolbar: { show: true }
+            },
+            colors: ['#2563eb', '#f97316', '#94a3b8'],
+            stroke: { curve: 'straight', width: 2.8 },
+            markers: {
+                size: 5,
+                strokeWidth: 1.5,
+                strokeColors: '#ffffff',
+                hover: { size: 7 }
+            },
+            grid: {
+                borderColor: '#e2e8f0',
+                xaxis: { lines: { show: true } },
+                yaxis: { lines: { show: false } }
+            },
+            xaxis: {
+                type: 'category',
+                categories: days,
+                tickPlacement: 'on',
+                labels: {
+                    show: true,
+                    rotate: 0,
+                    hideOverlappingLabels: false,
+                    style: { fontSize: '11px', colors: '#475569' }
+                },
+                title: { text: 'Día del Mes', style: { fontWeight: 600, color: '#475569' } }
+            },
             yaxis: {
                 title: { text: 'Precio (S/.)' },
-                labels: { formatter: val => val ? val.toFixed(2) : '' },
-                min: min => Math.max(0, min - 0.2)
+                decimalsInFloat: 2,
+                labels: { formatter: val => (val !== null && val !== undefined) ? Number(val).toFixed(2) : '' },
+                min: min => Math.max(0, Math.floor((min - 0.15) * 10) / 10),
+                max: max => Math.ceil((max + 0.15) * 10) / 10
             },
-            tooltip: { shared: true, y: { formatter: val => val ? "S/. " + val.toFixed(2) : "N/A" } },
-            legend: { position: 'top' }
+            tooltip: {
+                shared: true,
+                intersect: false,
+                x: { formatter: val => 'Día ' + val },
+                y: { formatter: val => (val !== null && val !== undefined) ? 'S/. ' + Number(val).toFixed(2) : 'N/A' }
+            },
+            legend: { position: 'right', verticalAlign: 'middle' }
         };
 
         if (chartPrecios) chartPrecios.destroy();
@@ -293,34 +336,36 @@ $(function () {
     }
 
     function renderMonthlyChart(data) {
-        const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        const months = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
         const pUnitH = [];
         const pUnitS = [];
         const varHS = [];
 
         const dataMap = {};
-        data.forEach(item => {
-            dataMap[item.mes_numero_compra] = item;
+        (data || []).forEach(item => {
+            dataMap[parseInt(item.mes_numero_compra, 10)] = item;
         });
 
-        months.forEach(m => {
+        months.forEach(mStr => {
+            const m = parseInt(mStr, 10);
             const item = dataMap[m];
             if (item) {
                 const totalH = parseFloat(item.total_peso_humedo) || 0;
                 const totalS = parseFloat(item.total_peso_seco) || 0;
                 const totalImp = parseFloat(item.total_importe) || 0;
 
-                const valH = totalH > 0 ? parseFloat((totalImp / totalH).toFixed(2)) : 0;
-                const valS = totalS > 0 ? parseFloat((totalImp / totalS).toFixed(2)) : 0;
-                const diff = parseFloat((valS - valH).toFixed(2));
+                const valH = totalH > 0 ? (totalImp / totalH) : 0;
+                const valS = totalS > 0 ? (totalImp / totalS) : 0;
+                // Fórmula exacta del Excel (chart2.xml): Var H/S = (P Unt S / P Unt H - 1) * 100 (%)
+                const pctVar = valH > 0 ? parseFloat((((valS / valH) - 1) * 100).toFixed(1)) : null;
 
-                pUnitH.push(valH);
-                pUnitS.push(valS);
-                varHS.push(diff);
+                pUnitH.push(parseFloat(valH.toFixed(2)));
+                pUnitS.push(parseFloat(valS.toFixed(2)));
+                varHS.push(pctVar);
             } else {
                 pUnitH.push(0);
                 pUnitS.push(0);
-                varHS.push(0);
+                varHS.push(null);
             }
         });
 
@@ -328,33 +373,92 @@ $(function () {
             series: [
                 { name: 'P Unt H', type: 'column', data: pUnitH },
                 { name: 'P Unt S', type: 'column', data: pUnitS },
-                { name: 'Var H/S', type: 'column', data: varHS }
+                { name: 'Var H/S', type: 'line', data: varHS }
             ],
-            chart: { type: 'bar', height: 400, toolbar: { show: true } },
-            colors: ['#70ad47', '#5b9bd5', '#ffc000'], // Green, Blue, Yellow as in Excel
+            chart: {
+                type: 'line',
+                height: 410,
+                toolbar: { show: true },
+                zoom: { enabled: false }
+            },
+            colors: ['#70ad47', '#5b9bd5', '#eab308'], // Verde, Azul, Dorado/Amarillo (línea) como en Excel
             plotOptions: {
                 bar: {
                     horizontal: false,
-                    columnWidth: '55%',
-                    endingShape: 'rounded',
+                    columnWidth: '52%',
+                    borderRadius: 4,
                     dataLabels: { position: 'top' }
                 }
             },
+            stroke: {
+                width: [0, 0, 3.2],
+                curve: 'smooth'
+            },
+            markers: {
+                size: [0, 0, 5],
+                colors: ['#eab308'],
+                strokeColors: '#ffffff',
+                strokeWidth: 2,
+                hover: { size: 7 }
+            },
             dataLabels: {
                 enabled: true,
-                formatter: val => val > 0 ? val.toFixed(2) : '',
-                style: { fontSize: '10px', colors: ['#304758'] },
-                offsetY: -20
+                enabledOnSeries: [0, 1, 2],
+                formatter: function (val, opts) {
+                    if (val === null || val === undefined || val === 0) return '';
+                    if (opts.seriesIndex === 2) return Number(val).toFixed(1) + '%';
+                    return Number(val).toFixed(2);
+                },
+                style: { fontSize: '10px', fontWeight: 600 },
+                background: {
+                    enabled: true,
+                    foreColor: '#1e293b',
+                    padding: 3,
+                    borderRadius: 4,
+                    borderWidth: 0,
+                    opacity: 0.85
+                },
+                offsetY: -8
             },
-            stroke: { show: true, width: 2, colors: ['transparent'] },
-            xaxis: { categories: months, title: { text: 'Mes' } },
-            yaxis: {
-                title: { text: 'Precio / Variación (S/.)' },
-                labels: { formatter: val => val.toFixed(2) }
+            xaxis: {
+                type: 'category',
+                categories: months,
+                labels: { hideOverlappingLabels: false },
+                title: { text: 'Mes', style: { fontWeight: 600, color: '#475569' } }
             },
-            fill: { opacity: 1 },
-            tooltip: { y: { formatter: val => "S/. " + val.toFixed(2) } },
-            legend: { position: 'right' }
+            yaxis: [
+                {
+                    seriesName: 'P Unt H',
+                    title: { text: 'Precio Unitario (S/.)' },
+                    labels: { formatter: val => (val !== null && val !== undefined) ? Number(val).toFixed(2) : '' },
+                    min: 0
+                },
+                {
+                    seriesName: 'P Unt H',
+                    show: false,
+                    min: 0
+                },
+                {
+                    seriesName: 'Var H/S',
+                    opposite: true,
+                    title: { text: 'Var H/S (%)' },
+                    labels: { formatter: val => (val !== null && val !== undefined) ? Number(val).toFixed(1) + '%' : '' },
+                    min: 0
+                }
+            ],
+            fill: { opacity: [0.95, 0.95, 1] },
+            tooltip: {
+                shared: true,
+                intersect: false,
+                y: {
+                    formatter: function (val, opts) {
+                        if (val === null || val === undefined) return 'N/A';
+                        if (opts.seriesIndex === 2) return Number(val).toFixed(1) + '%';
+                        return 'S/. ' + Number(val).toFixed(2);
+                    }
+                }
+            },
+            legend: { position: 'top' }
         };
 
         if (chartVariacion) chartVariacion.destroy();

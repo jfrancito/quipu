@@ -170,7 +170,7 @@
                 <div class="col-12 text-end">
                     <div class="export-hint">
                         <i class="material-symbols-outlined fs-6 me-1">info</i>
-                        💡 Haga doble clic en las filas de zona o celdas de mes para descargar el detalle.
+                        💡 Haga doble clic en las filas de empresa o celdas de mes para descargar el detalle.
                     </div>
                 </div>
             </div>
@@ -181,7 +181,7 @@
                     <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
                         <h5 class="text-secondary fw-bold mb-0">
                             <i class="material-symbols-outlined align-middle me-1">table_chart</i>
-                            Cuadro Resumen: Acopio por Zona Comercial y Centro
+                            Cuadro Resumen: Acopio por Centro y Empresa
                         </h5>
                         <button id="btn-export-price-zona" class="btn btn-success btn-sm shadow-sm">
                             <i class="material-symbols-outlined align-middle fs-6">download</i> EXPORTAR
@@ -193,11 +193,11 @@
                             <thead>
                                 <tr>
                                     <th class="sticky-col-1 border-end-dark" style="width: 80px;">AÑO</th>
-                                    <th class="sticky-col-2 border-end-dark" style="width: 100px;">CENTRO</th>
-                                    <th class="sticky-col-3 border-end-dark" style="width: 120px;">ZONA</th>
+                                    <th class="sticky-col-2 border-end-dark" style="width: 110px;">CENTRO</th>
+                                    <th class="sticky-col-3 border-end-dark" style="min-width: 280px;">EMPRESA</th>
                                     <th class="text-end">P. Unit. Húmedo</th>
                                     <th class="text-end">T. Peso Húmedo</th>
-                                    <th class="text-end">Total Compra</th>
+                                    <th class="text-end">T. Compra S/</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -205,8 +205,8 @@
                                 <tr>
                                     <td class="sticky-col-1 border-end-dark" colspan="3">Total General</td>
                                     <td class="text-end" id="total-p-unt-h">0.00</td>
-                                    <td class="text-end" id="total-peso-h">0.00</td>
-                                    <td class="text-end" id="total-compra">0.00</td>
+                                    <td class="text-end" id="total-peso-h">0</td>
+                                    <td class="text-end" id="total-compra">0</td>
                                 </tr>
                             </tfoot>
                         </table>
